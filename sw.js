@@ -1,4 +1,4 @@
-const cacheName = 'central-season-1-r6';
+const cacheName = 'central-season-1-r7';
 const core = [
   './', './index.html', './icon.svg', './icon-192.png', './icon-512.png',
   './manifest.webmanifest', './src/style.css', './src/app.mjs', './src/dom.mjs',
@@ -27,7 +27,7 @@ self.addEventListener('fetch', event => {
   const index = new URL('./index.html', self.registration.scope);
   const isShell = request.mode === 'navigate' && [root.pathname, index.pathname].includes(target.pathname);
   if (isShell) {
-    event.respondWith(fetch(request).catch(() => caches.open(cacheName).then(cache => cache.match('./index.html'))));
+    event.respondWith(caches.open(cacheName).then(cache => cache.match('./index.html').then(hit => hit || fetch(request))));
   } else if (urls.has(request.url)) {
     event.respondWith(caches.open(cacheName).then(cache => cache.match(request).then(hit => hit || fetch(request))));
   }

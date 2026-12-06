@@ -67,10 +67,15 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
       await page.getByRole('button',{name:'Adicionar à fila'}).click();
       if (article === 'A03') {
         const local = await page.getByRole('link',{name:'Abrir PDF integral'}).getAttribute('href');
-        const response = await context.request.get(new URL(local, base).href, {headers:{range:'bytes=0-1023'}});
-        assert.ok([200,206].includes(response.status()));
-        assert.match(response.headers()['content-type'], /application\/pdf/);
-        assert.equal((await response.body()).subarray(0,5).toString(), '%PDF-');
+        const pdf = await page.evaluate(async url => {
+          const response = await fetch(url, {headers:{range:'bytes=0-1023'}});
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          return {status:response.status, type:response.headers.get('content-type'),
+            magic:new TextDecoder().decode(bytes.subarray(0,5))};
+        }, local);
+        assert.ok([200,206].includes(pdf.status));
+        assert.match(pdf.type, /application\/pdf/);
+        assert.equal(pdf.magic, '%PDF-');
       } else {
         assert.match(await page.getByRole('link',{name:'Abrir publicação original'}).getAttribute('href'), /pesquisa.fapesp/);
         assert.match(await page.getByRole('link',{name:'Abrir na fonte'}).getAttribute('href'), /cmu.edu/);

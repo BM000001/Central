@@ -91,14 +91,16 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
     assert.equal(await page.locator('main .audio-player').count(),6);
 
     await open('acervo/dossies:B08');
+    await page.locator('iframe').scrollIntoViewIfNeeded();
     const simulator = page.frameLocator('iframe');
     await simulator.getByRole('button',{name:'Calcular'}).click();
     assert.match(await simulator.locator('body').innerText(), /95/);
     await open('acervo/habilidades:F04');
+    await page.locator('iframe').scrollIntoViewIfNeeded();
     await page.frameLocator('iframe').getByRole('button',{name:'Avançar'}).click();
     assert.match(await page.frameLocator('iframe').locator('#status').innerText(), /2/);
     await open('acervo/habilidades:F02');
-    await page.locator('video').first().waitFor();
+    await page.locator('video').first().scrollIntoViewIfNeeded();
     await page.waitForFunction(() => document.querySelector('video')?.duration === 20);
     await page.waitForFunction(() => document.querySelector('audio')?.duration === 24);
 

@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 540" role="img" aria-labelledby="b07-t b07-d">
+  <title id="b07-t">Do programa armazenado ao resultado</title>
+  <desc id="b07-d">Esquema didático. A memória contém as instruções Ler A, Somar B, Gravar S e Parar, e os dados A igual a 7 e B igual a 5. Em ordem, a unidade de controle busca e interpreta cada instrução. A unidade de cálculo soma os valores. A unidade de controle grava S igual a 12 na memória.</desc>
+  <defs>
+    <marker id="ponta-b07" markerWidth="10" markerHeight="10" refX="7" refY="4" orient="auto-start-reverse">
+      <path d="M0 0L8 4L0 8Z" fill="#374469"/>
+    </marker>
+  </defs>
+  <rect width="700" height="540" rx="24" fill="#f6f3ec"/>
+  <g font-family="system-ui,sans-serif" fill="#19243c">
+    <text x="36" y="55" font-size="30" font-weight="700">Um programa armazenado</text>
+    <text x="36" y="88" font-size="19">Esquema didático · operação 7 + 5</text>
+    <rect x="36" y="124" width="628" height="155" rx="14" fill="#e5eef9" stroke="#7795bd" stroke-width="2"/>
+    <text x="58" y="164" font-size="24" font-weight="700">Memória</text>
+    <path d="M399 174V259" stroke="#7891b0" stroke-width="2"/>
+    <text x="58" y="201" font-size="19" font-weight="700">Instruções</text>
+    <text x="58" y="233" font-size="18">Ler A → Somar B → Gravar S → Parar</text>
+    <text x="424" y="201" font-size="19" font-weight="700">Dados</text>
+    <text x="424" y="233" font-size="18">A = 7, B = 5</text>
+    <text x="424" y="257" font-size="18">S = 12 após gravar</text>
+    <path d="M197 289V355" fill="none" stroke="#374469" stroke-width="3" marker-end="url(#ponta-b07)"/>
+    <path d="M502 355V289" fill="none" stroke="#374469" stroke-width="3" marker-end="url(#ponta-b07)"/>
+    <text x="83" y="330" font-size="17">buscar e ler</text>
+    <text x="522" y="330" font-size="17">gravar</text>
+    <rect x="36" y="367" width="628" height="123" rx="14" fill="#f4e8c9" stroke="#9f8342" stroke-width="2"/>
+    <text x="58" y="404" font-size="24" font-weight="700">Processador</text>
+    <text x="58" y="437" font-size="18"><tspan font-weight="700">Controle</tspan><tspan xml:space="preserve"> · interpreta a instrução e coordena a execução.</tspan></text>
+    <text x="58" y="467" font-size="18"><tspan font-weight="700">Unidade de cálculo</tspan><tspan xml:space="preserve"> · obtém 12 na instrução Somar B.</tspan></text>
+    <text x="36" y="521" font-size="16">Modelo conceitual · sem proporções nem circuitos históricos</text>
+  </g>
+</svg>

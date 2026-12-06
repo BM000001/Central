@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 435" role="img" aria-labelledby="title desc">
+  <title id="title">A mesma subida em larguras diferentes</title>
+  <desc id="desc">Três curvas de nível fechadas de 100, 120 e 140 metros. No oeste, curvas mais próximas mostram a elevação de 40 metros em menor distância horizontal do que no leste.</desc>
+  <rect width="640" height="435" rx="20" fill="#f4efe4"/>
+  <g fill="#242c33" font-family="system-ui,sans-serif">
+    <text x="27" y="43" font-size="29" font-weight="740">Curvas de nível: 100, 120, 140 m</text>
+    <text x="27" y="73" font-size="19">Esquema sem escala · intervalo vertical de 20 m</text>
+    <rect x="25" y="96" width="590" height="264" rx="12" fill="#fffdf8"/>
+    <path d="M84 222C82 160 164 123 264 123C365 118 508 154 551 204C590 252 472 323 348 328C245 335 105 303 85 250Z" fill="#efdec2" stroke="#825f3d" stroke-width="4"/>
+    <path d="M109 222C109 177 164 148 239 146C329 143 411 166 455 202C475 231 449 268 366 290C253 312 133 277 111 254Z" fill="#dec198" stroke="#825f3d" stroke-width="4"/>
+    <path d="M135 222C135 187 163 173 222 173C274 172 319 178 346 206C375 238 326 263 275 269C207 277 149 254 137 240Z" fill="#c8a171" stroke="#825f3d" stroke-width="4"/>
+    <path d="M84 222H135 M350 221H563" stroke="#145569" stroke-width="4" stroke-dasharray="7 4"/>
+    <g font-size="24" font-weight="720" fill="#302019" stroke="#fffdf8" stroke-width="4" paint-order="stroke">
+      <text x="384" y="146">100 m</text><text x="396" y="188">120 m</text><text x="242" y="203">140 m</text>
+    </g>
+    <text x="45" y="394" font-size="19" font-weight="660">Oeste: curvas juntas</text>
+    <text x="358" y="394" font-size="19" font-weight="660">Leste: curvas espaçadas</text>
+    <text x="45" y="420" font-size="17">Subida de 40 m nos dois segmentos tracejados.</text>
+  </g>
+</svg>

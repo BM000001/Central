@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 404" role="img" aria-labelledby="title desc">
+  <title id="title">Como a caixa retangular se abre</title>
+  <desc id="desc">Faixa lateral de altura 3 cm com faces de larguras 6, 4, 6 e 4 cm. As duas bases de 6 por 4 cm se ligam às bordas opostas da primeira face lateral. Os tracejados são dobras.</desc>
+  <rect width="640" height="404" rx="14" fill="#f7f7ee"/>
+  <g font-family="system-ui,sans-serif" fill="#183b39">
+    <text x="25" y="35" font-size="26" font-weight="700">Como a caixa se abre</text>
+    <text x="25" y="59" font-size="15">Prisma reto fechado · medidas em centímetros</text>
+    <rect x="80" y="76" width="144" height="96" fill="#accfc7"/>
+    <rect x="80" y="172" width="480" height="72" fill="#f3e2ad"/>
+    <rect x="80" y="244" width="144" height="96" fill="#accfc7"/>
+    <path d="M80 76H224V172H560V244H224V340H80Z" fill="none" stroke="#183b39" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M80 172H224M80 244H224M224 172V244M320 172V244M464 172V244" fill="none" stroke="#183b39" stroke-width="2" stroke-dasharray="6 5"/>
+    <g font-size="19" font-weight="650" text-anchor="middle">
+      <text x="152" y="122">base</text><text x="152" y="146">6 × 4</text>
+      <text x="152" y="285">base</text><text x="152" y="310">6 × 4</text>
+      <text x="152" y="216">6 × 3</text><text x="272" y="216">4 × 3</text>
+      <text x="392" y="216">6 × 3</text><text x="512" y="216">4 × 3</text>
+    </g>
+    <path d="M595 172h-12m6 0v72m6 0h-12" fill="none" stroke="#183b39" stroke-width="1.5"/>
+    <text x="601" y="214" font-size="17">3</text>
+    <text x="25" y="376" font-size="16">A faixa lateral mede 20 × 3 cm.</text>
+    <text x="350" y="376" font-size="16">Tracejado: dobrar.</text>
+  </g>
+</svg>

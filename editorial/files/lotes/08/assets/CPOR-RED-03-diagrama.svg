@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 344" role="img" aria-labelledby="titulo desc">
+<title id="titulo">Progressão · releia como destinatário</title><desc id="desc">Referente identificável • Relação lógica verificável • Informação nova e encadeada</desc>
+<rect width="640" height="344" rx="18" fill="#f8f3e9"/>
+<text x="25" y="40" font-family="system-ui,sans-serif" font-size="24" font-weight="700" fill="#173a32">Progressão · releia como destinatário</text>
+<rect x="25" y="63" width="590" height="69" rx="9" fill="#e4eee6"/><circle cx="52" cy="97" r="15" fill="#1c5749"/><text x="52" y="103" text-anchor="middle" font-family="system-ui" font-size="17" fill="white">1</text>
+<text x="82" y="90" font-family="system-ui,sans-serif" font-size="17" fill="#173a32">Referente identificável</text>
+<rect x="25" y="154" width="590" height="69" rx="9" fill="#e4eee6"/><circle cx="52" cy="188" r="15" fill="#1c5749"/><text x="52" y="194" text-anchor="middle" font-family="system-ui" font-size="17" fill="white">2</text>
+<text x="82" y="181" font-family="system-ui,sans-serif" font-size="17" fill="#173a32">Relação lógica verificável</text>
+<rect x="25" y="245" width="590" height="69" rx="9" fill="#e4eee6"/><circle cx="52" cy="279" r="15" fill="#1c5749"/><text x="52" y="285" text-anchor="middle" font-family="system-ui" font-size="17" fill="white">3</text>
+<text x="82" y="272" font-family="system-ui,sans-serif" font-size="17" fill="#173a32">Informação nova e encadeada</text>
+</svg>

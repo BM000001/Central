@@ -1,0 +1,129 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {chromium, webkit, devices} = require('playwright');
+const base = process.env.CENTRAL_URL ?? 'http://127.0.0.1:8151/';
+const webkitPath = process.env.CENTRAL_WEBKIT_PATH;
+const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
+
+(async () => {
+  const browser = webkitPath
+    ? await webkit.launch({executablePath:webkitPath})
+    : await chromium.launch({executablePath:'/usr/bin/chromium', args:['--no-sandbox','--ignore-certificate-errors']});
+  try {
+    const context = await browser.newContext({...devices['iPhone 13'], reducedMotion:'reduce'});
+    if (cookiePath) await context.addCookies(JSON.parse(fs.readFileSync(cookiePath, 'utf8')));
+    const page = await context.newPage();
+    const exceptions = [];
+    page.on('pageerror', error => exceptions.push(error.message));
+    const h1 = () => page.locator('main h1');
+    const open = async (route, theme='papel') => {
+      const url = new URL('?tema=' + theme + '#/' + route, base);
+      await page.goto(url.href, {waitUntil:'domcontentloaded'});
+      await h1().waitFor();
+      await page.locator('[aria-busy=true]').waitFor({state:'detached'});
+      assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, route);
+    };
+
+    for (const theme of ['estudio','papel','pulso']) {
+      await open('', theme);
+      assert.deepEqual(await page.locator('.deck a > span:last-child').allTextContents(), ['Hoje','Explorar','Escuta ativa','Progresso']);
+      await page.getByRole('link',{name:'Explorar',exact:true}).click();
+      await page.getByLabel('Buscar no acervo').fill('Geometria espacial');
+      assert.match(await page.locator('main').innerText(), /1 resultados/);
+      await page.getByRole('link',{name:/Geometria espacial/}).click();
+      await page.locator('.reading').waitFor();
+      assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
+      assert.ok(await page.locator('.reading img').count() >= 3);
+    }
+    await open('acervo/cpor:M07/pratica');
+    assert.equal(await page.getByRole('button',{name:'Registrar estudo da explicação'}).count(),0);
+    assert.match(await page.locator('main').innerText(), /Leia a explicação/);
+    await page.getByRole('link',{name:'Voltar à explicação'}).click();
+    await page.getByRole('button',{name:'Registrar estudo da explicação'}).click();
+    await page.getByRole('link',{name:'Prática independente'}).click();
+    await page.getByRole('button',{name:'Retângulo de lados 2r e h',exact:true}).click();
+    assert.match(await page.locator('.feedback').first().innerText(), /Correto/);
+
+    await open('simulado');
+    await page.getByRole('button',{name:'Iniciar com os tópicos estudados'}).click();
+    await page.getByLabel('Sua resposta').fill('Resolve-se a partir do volume da parte vazia.');
+    assert.equal(await page.getByText('Ver resposta de referência').count(),0);
+    await page.getByRole('button',{name:'Encerrar e corrigir'}).click();
+    await page.getByText('Ver resposta de referência').click();
+    assert.match(await page.locator('main').innerText(), /parte vazia/);
+
+    await open('acervo/ingles:E04/2');
+    assert.match(await page.locator('.reading').innerText(), /Dar direções/);
+    assert.doesNotMatch(await page.locator('.reading').innerText(), /Sessão 3/);
+    await page.getByRole('button',{name:'Registrar estudo da explicação'}).click();
+    await page.getByText('Conferir resposta comentada').first().click();
+    await page.getByRole('button',{name:'Preciso revisar'}).first().click();
+    assert.match(await page.locator('.feedback').first().innerText(), /incluída na revisão/);
+
+    for (const article of ['A03','A09']) {
+      await open('acervo/artigos:' + article);
+      if (await page.getByRole('button',{name:'Remover da fila'}).count()) await page.getByRole('button',{name:'Remover da fila'}).click();
+      await page.getByRole('button',{name:'Adicionar à fila'}).click();
+      if (article === 'A03') {
+        const local = await page.getByRole('link',{name:'Abrir PDF integral'}).getAttribute('href');
+        const pdf = await page.evaluate(async url => {
+          const response = await fetch(url, {headers:{range:'bytes=0-1023'}});
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          return {status:response.status, type:response.headers.get('content-type'),
+            magic:new TextDecoder().decode(bytes.subarray(0,5))};
+        }, local);
+        assert.ok([200,206].includes(pdf.status));
+        assert.match(pdf.type, /application\/pdf/);
+        assert.equal(pdf.magic, '%PDF-');
+      } else {
+        assert.match(await page.getByRole('link',{name:'Abrir publicação original'}).getAttribute('href'), /pesquisa.fapesp/);
+        assert.match(await page.getByRole('link',{name:'Abrir na fonte'}).getAttribute('href'), /cmu.edu/);
+      }
+    }
+    await open('explorar/fila');
+    assert.match(await page.locator('.shelf li').first().innerText(), /Manuscritos/);
+    await page.getByRole('button',{name:'Subir'}).click();
+    await page.getByRole('button',{name:'Descer'}).waitFor();
+    await page.reload();
+    assert.match(await page.locator('.shelf li').first().innerText(), /criptografia/);
+
+    await open('escuta');
+    assert.equal(await page.locator('main .audio-player').count(),6);
+    await page.getByRole('button',{name:'Áudios'}).click();
+    await page.getByRole('heading',{name:'Finding the library'}).waitFor();
+    await page.getByRole('button',{name:'Cinema'}).click();
+    assert.equal(await page.locator('main .audio-player').count(),6);
+
+    await open('acervo/dossies:B08');
+    await page.locator('iframe').scrollIntoViewIfNeeded();
+    const simulator = page.frameLocator('iframe');
+    await simulator.getByRole('button',{name:'Calcular'}).click();
+    assert.match(await simulator.locator('body').innerText(), /95/);
+    await open('acervo/habilidades:F04');
+    await page.locator('iframe').scrollIntoViewIfNeeded();
+    await page.frameLocator('iframe').getByRole('button',{name:'Avançar'}).click();
+    assert.match(await page.frameLocator('iframe').locator('#status').innerText(), /2/);
+    await open('acervo/habilidades:F02');
+    await page.locator('video').first().scrollIntoViewIfNeeded();
+    await page.waitForFunction(() => document.querySelector('video')?.duration === 20);
+    await page.waitForFunction(() => document.querySelector('audio')?.duration === 24);
+
+    const screenshot = process.env.CENTRAL_SCREENSHOT;
+    if (screenshot) await page.screenshot({path:screenshot});
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.ready;
+      if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, {once:true}));
+    });
+    await open('acervo/artigos:A03');
+    await context.setOffline(true);
+    await page.reload();
+    await page.locator('.reading').waitFor();
+    assert.match(await h1().innerText(), /Manuscritos/);
+    await context.setOffline(false);
+    assert.deepEqual(exceptions, []);
+    console.log('Três temas, teclado/foco, busca, fila persistente, treino, revisão, simulado, inglês, originais, dois simuladores, piano e leitura offline: OK.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error.message); process.exitCode=1; });

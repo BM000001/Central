@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 665" role="img" aria-labelledby="title desc">
+  <title id="title">Mesmos municípios, duas medidas</title>
+  <desc id="desc">Em cima, círculos proporcionais para Aroeira 12 mil, Brejo 54 mil, Cedro 24 mil e Duna 10 mil. Embaixo, classes de densidade para os mesmos lugares: Aroeira 600, Brejo 60, Cedro 200 e Duna 40 habitantes por quilômetro quadrado. Dados inventados.</desc>
+  <rect width="640" height="665" rx="20" fill="#f4efe4"/>
+  <g font-family="system-ui, sans-serif" fill="#242c33">
+    <text x="28" y="43" font-size="30" font-weight="760">Mesmos lugares, duas medidas</text>
+    <text x="28" y="70" font-size="18">DADOS FICTÍCIOS · DESENHO SEM ESCALA</text>
+    <rect x="22" y="92" width="596" height="249" rx="12" fill="#fffdf8"/>
+    <text x="42" y="129" font-size="26" font-weight="700">1 · População total</text>
+    <g transform="translate(43 150)" fill="#e8e4d9" stroke="#6c737a" stroke-width="2" stroke-linejoin="round">
+      <path d="M0 30L27 0H155L139 75L32 82L0 91Z"/>
+      <path d="M155 0L242 14L284 1L309 38L291 95L234 100L139 75Z"/>
+      <path d="M0 91L32 82L139 75L161 151L88 158L22 147Z"/>
+      <path d="M139 75L234 100L291 95L285 144L251 158L161 151Z"/>
+      <g fill="#285a73" fill-opacity=".76" stroke="#173a51">
+        <circle cx="75" cy="43" r="16.63"/>
+        <circle cx="225" cy="49" r="35.27"/>
+        <circle cx="83" cy="119" r="23.52"/>
+        <circle cx="227" cy="129" r="15.18"/>
+      </g>
+    </g>
+    <g font-size="18" font-weight="750" fill="#fff" text-anchor="middle">
+      <text x="118" y="199">A</text><text x="268" y="205">B</text><text x="126" y="276">C</text><text x="270" y="286">D</text>
+    </g>
+    <g font-size="21">
+      <text x="385" y="166" font-weight="700">Habitantes</text>
+      <text x="385" y="198">A · 12.000</text><text x="385" y="230">B · 54.000</text>
+      <text x="385" y="262">C · 24.000</text><text x="385" y="294">D · 10.000</text>
+    </g>
+    <rect x="22" y="357" width="596" height="269" rx="12" fill="#fffdf8"/>
+    <text x="42" y="394" font-size="26" font-weight="700">2 · Densidade demográfica</text>
+    <g transform="translate(43 420)" stroke="#514f50" stroke-width="2" stroke-linejoin="round">
+      <path d="M0 30L27 0H155L139 75L32 82L0 91Z" fill="#493478"/>
+      <path d="M155 0L242 14L284 1L309 38L291 95L234 100L139 75Z" fill="#ebe3f5"/>
+      <path d="M0 91L32 82L139 75L161 151L88 158L22 147Z" fill="#b39bd8"/>
+      <path d="M139 75L234 100L291 95L285 144L251 158L161 151Z" fill="#ebe3f5"/>
+    </g>
+    <g font-size="20" font-weight="750" text-anchor="middle">
+      <text x="118" y="470" fill="#fff">A · 600</text><text x="268" y="475">B · 60</text>
+      <text x="126" y="547">C · 200</text><text x="270" y="558">D · 40</text>
+    </g>
+    <g font-size="17">
+      <text x="385" y="433" font-size="21" font-weight="700">Hab./km²</text>
+      <rect x="385" y="449" width="27" height="18" fill="#ebe3f5" stroke="#514f50"/><text x="421" y="464">0 a menos de 100</text>
+      <rect x="385" y="478" width="27" height="18" fill="#b39bd8" stroke="#514f50"/><text x="421" y="493">100 a menos de 300</text>
+      <rect x="385" y="507" width="27" height="18" fill="#493478" stroke="#514f50"/><text x="421" y="522">300 ou mais</text>
+    </g>
+    <text x="30" y="649" font-size="17">A · Aroeira   B · Brejo   C · Cedro   D · Duna</text>
+  </g>
+</svg>

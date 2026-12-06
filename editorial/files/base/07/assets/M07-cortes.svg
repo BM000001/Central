@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 390" role="img" aria-labelledby="title desc">
+  <title id="title">Cortes de um prisma e de uma pirâmide à meia altura</title>
+  <desc id="desc">Um prisma e uma pirâmide compartilham a mesma altura h e área de base B. O corte paralelo à base à meia altura do prisma tem área B. Na pirâmide à meia altura, seus lados medem metade dos lados da base e a área é B dividido por 4.</desc>
+  <rect width="640" height="390" rx="14" fill="#f7f7ee"/>
+  <g font-family="system-ui,sans-serif" fill="#183b39">
+    <text x="26" y="36" font-size="26" font-weight="700">Um corte na metade da altura</text>
+    <text x="26" y="62" font-size="15">Mesma área de base B, mesma altura perpendicular h</text>
+    <g stroke="#183b39" stroke-width="2.3" stroke-linejoin="round">
+      <path d="M60 244l147 0 43-25-147 0z" fill="#e5e8da" stroke-dasharray="4 4"/>
+      <path d="M60 244V115h147v129z" fill="#84b5aa" fill-opacity=".18"/>
+      <path d="M207 244V115l43-25v129zM60 115l43-25h147l-43 25z" fill="#84b5aa" fill-opacity=".18"/>
+      <path d="M103 90v129" fill="none" stroke-dasharray="5 5"/>
+      <path d="M60 179.5h147l43-25h-147z" fill="#d8a450" fill-opacity=".65"/>
+      <path d="M372 244l147 0 43-25-147 0z" fill="#e5e8da" stroke-dasharray="4 4"/>
+      <path d="M467 102.5L372 244h147z" fill="#84b5aa" fill-opacity=".23"/>
+      <path d="M467 102.5l52 141.5 43-25z" fill="#84b5aa" fill-opacity=".23"/>
+      <path d="M467 102.5l-52 116.5" stroke-dasharray="5 5" fill="none"/>
+      <path d="M419.5 173.25h73.5l21.5-12.5H441z" fill="#d8a450" fill-opacity=".75"/>
+    </g>
+    <path d="M315 102.5v129m-6-129h12m-12 129h12" fill="none" stroke="#183b39" stroke-width="1.5"/>
+    <text x="324" y="164" font-size="17">h</text>
+    <g font-size="18" text-anchor="middle">
+      <text x="154" y="281" font-size="20" font-weight="700">Prisma</text>
+      <text x="154" y="306">Área do corte = B</text>
+      <text x="465" y="281" font-size="20" font-weight="700">Pirâmide</text>
+      <text x="465" y="306">Área do corte = B/4</text>
+    </g>
+    <text x="26" y="355" font-size="15">Na pirâmide, cada lado do corte mede metade do correspondente na base.</text>
+    <text x="26" y="373" font-size="13">Perspectiva esquemática.</text>
+  </g>
+</svg>

@@ -23,7 +23,7 @@ export const publications = {
     reference: 'Nascimento GR, Lizardo CJ. Formação do cânon do novo testamento. Revista Científica Multidisciplinar Núcleo do Conhecimento, 11(9), p. 41–50, setembro de 2018. ISSN 2448-0959. O portal e o PDF não apresentam DOI.',
     institutions: 'As notas de autoria indicam formação na FAEPI e na FAMETRO e estudos no Birmingham Theological Seminary.',
     license: 'Creative Commons Attribution 4.0 (CC BY 4.0), conforme o registro editorial. PDF original, sem alterações.',
-    pdf: './assets/publicacoes/A02-original.pdf',
+    pdf: './editorial/files/lotes/11/assets/A02-original.pdf',
     pdfSize: '281 KB',
     preparation: 'Distinga a data de composição de um escrito, sua circulação e o momento em que uma comunidade o reconhece como parte de uma coleção autorizada.',
     glossary: [
@@ -44,7 +44,7 @@ export const publications = {
     reference: 'Apelgren P et al. PLOS ONE, 12(12), e0189428, 13 de dezembro de 2017. DOI 10.1371/journal.pone.0189428.',
     institutions: 'Sahlgrenska University Hospital e Sahlgrenska Academy, University Medical Centre Ulm e Chalmers University of Technology.',
     license: 'Creative Commons Attribution (CC BY). © 2017 Apelgren et al. PDF original de 16 páginas, sem alterações.',
-    pdf: './assets/publicacoes/A05-original.pdf',
+    pdf: './editorial/files/lotes/11/assets/A05-original.pdf',
     pdfSize: '19 MB',
     preparation: 'Saiba distinguir uma célula, o material que a sustenta e o tecido que resulta de sua organização. Ao ler um gráfico, localize unidade, grupo de comparação e ponto no tempo.',
     glossary: [
@@ -70,7 +70,7 @@ export const publications = {
     authors: 'Verônica Alves dos Santos Conceição, Cristiane de Magalhães Porto e Edvaldo Souza Couto',
     institutions: 'Universidade Tiradentes e Universidade Federal da Bahia.',
     license: 'Creative Commons Attribution 4.0 (CC BY 4.0), conforme SciELO e o PDF. PDF original de 16 páginas, sem alterações.',
-    pdf: './assets/publicacoes/A04-original.pdf',
+    pdf: './editorial/files/lotes/11/assets/A04-original.pdf',
     pdfSize: '194 KB',
     preparation: 'Distinga a ficção de Mary Shelley, o contexto científico e cultural da obra e as teses propostas pelos autores. O artigo comenta cenas do romance, inclusive o desenvolvimento do enredo.',
     glossary: [
@@ -131,7 +131,7 @@ export const publications = {
     institutions: 'Universidade Federal do Rio Grande e Pontifícia Universidade Católica do Paraná.',
     reference: 'Maciel FV, Wendt AT, Demenech LM, Dumith SC. Fatores associados à qualidade do sono de estudantes universitários. Ciência & Saúde Coletiva, 28(4), 1187–1198, abril de 2023. DOI 10.1590/1413-81232023284.14132022.',
     license: 'Creative Commons Attribution 4.0 (CC BY 4.0), conforme SciELO. PDF original de 12 páginas, sem alterações.',
-    pdf: './assets/publicacoes/A10-original.pdf',
+    pdf: './editorial/files/lotes/11/assets/A10-original.pdf',
     pdfSize: '133 KB',
     preparation: 'Entenda prevalência, grupo de referência e intervalo de confiança. Diferencie uma associação observada de uma explicação causal.',
     glossary: [
@@ -153,7 +153,7 @@ export const publications = {
     institutions: 'Universidade Federal do Rio Grande do Sul.',
     reference: 'Zoltowski APC, Teixeira MAP. Desenvolvimento da autorregulação da aprendizagem em estudantes universitários: um estudo qualitativo. Psicologia em Estudo, 25, e47501, 7 de julho de 2020. DOI 10.4025/psicolestud.v25i0.47501.',
     license: 'Creative Commons Attribution (CC BY), conforme a seção Licença da revista. PDF em português, 14 páginas, sem alterações.',
-    pdf: './assets/publicacoes/A11-original.pdf',
+    pdf: './editorial/files/lotes/11/assets/A11-original.pdf',
     pdfSize: '237 KB',
     preparation: 'Trate cada caso como uma trajetória com contexto. A análise qualitativa permite investigar mecanismos e diferenças em profundidade.',
     glossary: [

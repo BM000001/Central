@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 630 335" role="img" aria-labelledby="t d">
+<title id="t">Duas matrizes de erros com 95 acertos</title><desc id="d">Modelo 1 acerta os dez importantes e sinaliza cinco comuns. Modelo 2 acerta cinco importantes e erra os outros cinco, sem alarme indevido.</desc>
+<rect width="630" height="335" rx="18" fill="#faf6e9"/><g font-family="sans-serif" fill="#17392b">
+<text x="23" y="40" font-size="26" font-weight="bold">95 acertos, dois tipos de perda</text><text x="25" y="73" font-size="16">Linhas: casos reais. Colunas: decisão do filtro.</text>
+<text x="146" y="124" font-size="19">Modelo 1</text><text x="398" y="124" font-size="19">Modelo 2</text>
+<text x="23" y="180" font-size="14">Importantes</text><text x="23" y="240" font-size="14">Comuns</text>
+<text x="133" y="147" font-size="13">Alerta</text><text x="199" y="147" font-size="13">Comum</text><text x="386" y="147" font-size="13">Alerta</text><text x="452" y="147" font-size="13">Comum</text>
+<g stroke="#617d70"><rect x="124" y="154" width="120" height="120" fill="#e2eee4"/><rect x="377" y="154" width="120" height="120" fill="#e2eee4"/><path d="M184 154v120M124 214h120M437 154v120M377 214h120" fill="none"/></g>
+<g font-size="22" text-anchor="middle"><text x="154" y="191">10</text><text x="214" y="191">0</text><text x="154" y="251">5</text><text x="214" y="251">85</text><text x="407" y="191">5</text><text x="467" y="191">5</text><text x="407" y="251">0</text><text x="467" y="251">90</text></g>
+<text x="24" y="307" font-size="16">Um alarme errado e um caso perdido têm custos distintos.</text></g></svg>

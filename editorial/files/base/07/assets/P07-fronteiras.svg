@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 696" role="img" aria-labelledby="t d">
+  <title id="t">Quatro fronteiras na prefixação</title>
+  <desc id="d">Micro mais ondas, vogais iguais, forma micro-ondas. Auto mais escola, vogais diferentes, forma autoescola. Anti mais racismo, vogal antes de r, forma antirracismo. Ultra mais som, vogal antes de s, forma ultrassom. Prefixos com regras específicas e compostos precisam de consulta própria.</desc>
+  <rect width="600" height="696" rx="22" fill="#f5f3e7"/>
+  <g font-family="system-ui,sans-serif" fill="#183235">
+    <text x="32" y="50" font-size="32" font-weight="700">Como escrever um prefixado?</text>
+    <text x="32" y="87" font-size="21">Compare a última e a primeira letra na fronteira.</text>
+    <g>
+      <rect x="29" y="109" width="542" height="100" rx="12" fill="#d2eadf"/>
+      <text x="48" y="142" font-size="21" font-weight="700">Vogais iguais · o + o</text>
+      <text x="48" y="183" font-size="28">micro + ondas → micro-ondas</text>
+    </g>
+    <g>
+      <rect x="29" y="226" width="542" height="100" rx="12" fill="#e0e7f6"/>
+      <text x="48" y="259" font-size="21" font-weight="700">Vogais diferentes · o + e</text>
+      <text x="48" y="300" font-size="28">auto + escola → autoescola</text>
+    </g>
+    <g>
+      <rect x="29" y="343" width="542" height="100" rx="12" fill="#f4e4c5"/>
+      <text x="48" y="376" font-size="21" font-weight="700">Vogal seguida de r · i + r</text>
+      <text x="48" y="417" font-size="28">anti + racismo → antirracismo</text>
+    </g>
+    <g>
+      <rect x="29" y="460" width="542" height="100" rx="12" fill="#e9dfec"/>
+      <text x="48" y="493" font-size="21" font-weight="700">Vogal seguida de s · a + s</text>
+      <text x="48" y="534" font-size="28">ultra + som → ultrassom</text>
+    </g>
+    <text x="32" y="607" font-size="21" font-weight="700">Confira casos próprios.</text>
+    <text x="32" y="639" font-size="20">Compare coobrigação e inter-regional.</text>
+    <text x="32" y="671" font-size="20">Para compostos e locuções, consulte a Base XV.</text>
+  </g>
+</svg>

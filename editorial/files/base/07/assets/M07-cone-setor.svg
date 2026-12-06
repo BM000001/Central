@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title desc">
+  <title id="title">Da secção do cone à planificação lateral</title>
+  <desc id="desc">A altura h e o raio r são catetos de um triângulo retângulo, com geratriz g como hipotenusa. A lateral se abre num setor de raio g. O arco do setor tem comprimento 2 pi r.</desc>
+  <rect width="640" height="360" rx="14" fill="#f7f7ee"/>
+  <g font-family="system-ui,sans-serif" fill="#183b39">
+    <text x="26" y="37" font-size="26" font-weight="700">Geratriz e planificação do cone</text>
+    <ellipse cx="153" cy="244" rx="95" ry="27" fill="#accfc7" fill-opacity=".7" stroke="#183b39" stroke-width="2"/>
+    <path d="M58 244l95-150 95 150" fill="none" stroke="#183b39" stroke-linejoin="round" stroke-width="2"/>
+    <path d="M153 94v150h95z" fill="#f3e2ad" stroke="#183b39" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M153 232h12v12" fill="none" stroke="#183b39" stroke-width="1.4"/>
+    <g font-size="20" font-weight="700">
+      <text x="131" y="177">h</text><text x="192" y="238">r</text><text x="209" y="170">g</text>
+    </g>
+    <path d="M430 179L403.12 96.26A87 87 0 1 1 403.12 261.74Z" fill="#f3e2ad" stroke="#183b39" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M403.12 96.26A87 87 0 1 1 403.12 261.74" fill="none" stroke="#92532d" stroke-width="5"/>
+    <text x="394" y="147" font-size="20" font-weight="700">g</text>
+    <text x="483" y="184" font-size="19" font-weight="700">2πr</text>
+    <text x="153" y="311" font-size="17" text-anchor="middle">Seção pelo eixo</text>
+    <text x="455" y="311" font-size="17" text-anchor="middle">Setor que forma a lateral</text>
+    <text x="320" y="338" font-size="14" text-anchor="middle">O arco de contorno reencontra a base de raio r ao enrolar o setor.</text>
+  </g>
+</svg>

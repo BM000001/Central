@@ -8,9 +8,9 @@ import {topics} from '../data/cpor.mjs';
 const special = {
   plan: ['Conferir pendências acadêmicas e definir disponibilidade', 'studies', 15],
   diagnostic: ['Diagnóstico inicial CPOR', 'cpor/diagnostic/0', 20],
-  simulation: ['Simulado CPOR dos tópicos estudados', 'cpor/simulation', 30],
-  review: ['Revisar respostas vencidas do CPOR', 'cpor/review', 20],
-  reflection: ['Revisão da temporada no diário', 'diary', 20]
+  simulation: ['Simulado CPOR dos tópicos estudados', 'simulado', 30],
+  review: ['Revisar respostas vencidas do CPOR', 'revisao', 20],
+  reflection: ['Revisão da temporada no caderno', 'today-reflection', 20]
 };
 const areaPrefixes = {history:'H', geo:'G', math:'M', portuguese:'P', essay:'R'};
 const scheduledTopics = {
@@ -33,24 +33,27 @@ export const schedule = season.map((entry, index) => {
   return {...entry, checkpoints: coverage};
 });
 
+const topicRoute = id => 'acervo/cpor:' + (id.startsWith('R') ? 'CPOR-RED-' + id.slice(1) : id);
+const extras = {A:'artigos', B:'dossies', C:'literatura', D:'escuta', F:'habilidades', G:'cultura', H:'cinema', M:'missoes'};
+
 export function describe(id, day) {
   if (Object.hasOwn(special, id)) return special[id];
   if (Object.hasOwn(areaPrefixes, id)) {
     const first = day?.checkpoints?.[0];
     if (id === 'essay' && !first) {
       return day?.date === '2027-01-21'
-        ? ['Redação · escrever a versão independente', 'cpor/essay/write', 35]
-        : ['Redação · revisar encadeamento e norma formal', 'cpor/essay/revision', 25];
+        ? ['Redação · escrever a versão independente', topicRoute('R02'), 35]
+        : ['Redação · revisar encadeamento e norma formal', topicRoute('R03'), 25];
     }
     const topic = topics.find(entry => entry.id === first);
-    return [topic?.title ?? 'CPOR', topic ? 'cpor/topic/' + first : 'cpor', 25];
+    return [topic?.title ?? 'CPOR', topic ? topicRoute(first) : 'explorar/cpor', 25];
   }
   if (/^E\d\d\.\d$/.test(id)) {
     const [unitId, i] = id.split('.');
     const unit = units.find(unit => unit.id === unitId);
-    return ['Inglês · ' + unit.sessions[Number(i) - 1][0], 'english/' + id, 20];
+    return ['Inglês · ' + unit.sessions[Number(i) - 1][0], 'acervo/ingles:' + unitId + '/' + i, 20];
   }
-  return [catalogueById[id]?.title ?? id, 'item/' + id, 15];
+  return [catalogueById[id]?.title ?? id, extras[id[0]] ? 'acervo/' + extras[id[0]] + ':' + id : 'item/' + id, 15];
 }
 
 const minutesFor = (state, date) => Number(state.notebook['time/' + date] ?? state.minutes);
@@ -89,7 +92,7 @@ function session(ctx, id, day, role) {
     day.checkpoints?.length > 1 && !replacement && role === 'Prioridade' &&
       el('details', {}, el('summary', {}, 'Próximos tópicos, se tiver mais tempo'),
         el('ul', {}, day.checkpoints.slice(1).map(topicId => el('li', {},
-          nav(topics.find(topic => topic.id === topicId).title, 'cpor/topic/' + topicId))))),
+          nav(topics.find(topic => topic.id === topicId).title, topicRoute(topicId)))))),
     el('div', {class:'actions'}, controls),
     role === 'Prioridade' && status === 'Planejada' && day.companion &&
       button(replacement ? 'Restaurar prioridade' : 'Substituir por ' + describe(day.companion, day)[0], () =>

@@ -1,0 +1,12 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Robótica · Percurso em grade</title>
+<style>body{font:1.1rem/1.5 system-ui;max-width:38rem;margin:auto;padding:1rem;color:#18372d;background:#fbf7ec}button{min-height:44px;font:inherit;margin:4px;padding:8px}.g{display:grid;grid-template-columns:repeat(5,1fr);max-width:25rem}.g span{text-align:center;padding:8px;border:1px solid #78877d}.special{background:#dbeae1}output{display:block;min-height:3rem}</style>
+<h1>Percurso em grade</h1><p>Objetivo (4,3). Obstáculo (3,1). Você começa em (1,1), olhando para o leste. Escreva a rota antes de experimentar.</p><div class="g" id="grid" aria-hidden="true"></div>
+<p><button id="left">Girar à esquerda</button><button id="right">Girar à direita</button><button id="go">Avançar</button><button id="reset">Recomeçar</button></p><output id="status" aria-live="polite"></output>
+<script>
+const ops=[[1,0,'leste'],[0,1,'norte'],[-1,0,'oeste'],[0,-1,'sul']];let x=1,y=1,d=0;
+const grid=document.querySelector('#grid'), status=document.querySelector('#status');
+function draw(msg=''){grid.replaceChildren();for(let j=5;j>0;j--)for(let i=1;i<=5;i++){let c=document.createElement('span');const robot=x===i&&y===j;c.textContent=robot?['→','↑','←','↓'][d]:i===3&&j===1?'×':i===4&&j===3?'◎':'·';if(c.textContent!=='·')c.className='special';grid.append(c);}status.textContent=msg+' Posição ('+x+','+y+'), direção '+ops[d][2]+'.';}
+document.querySelector('#left').onclick=()=>{d=(d+1)%4;draw();};document.querySelector('#right').onclick=()=>{d=(d+3)%4;draw();};
+document.querySelector('#reset').onclick=()=>{x=1;y=1;d=0;draw('Percurso reiniciado.');};
+document.querySelector('#go').onclick=()=>{let a=x+ops[d][0],b=y+ops[d][1];if(a<1||a>5||b<1||b>5||(a===3&&b===1)){draw('Pare: obstáculo ou borda.');return;}x=a;y=b;draw(x===4&&y===3?'Objetivo alcançado.':'');};draw();
+</script></html>

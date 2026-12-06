@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 320" role="img" aria-labelledby="t d"><title id="t">Luz e sombra mudam com a direção da fonte</title><desc id="d">Duas canecas iguais ocupam a mesma proporção no papel. Na primeira a fonte está à esquerda e a sombra à direita; na segunda acontece o inverso.</desc>
+<rect width="600" height="320" rx="18" fill="#faf5e6"/><g font-family="sans-serif" fill="#17392b"><text x="24" y="39" font-size="25" font-weight="bold">Mova a luz, conserve a proporção</text>
+<ellipse cx="191" cy="226" rx="74" ry="15" fill="#a1988a"/><ellipse cx="427" cy="226" rx="74" ry="15" fill="#a1988a"/>
+<path d="M118 141h85v62q-42 32-85 0zm292 0h85v62q-42 32-85 0z" fill="#c7c5af" stroke="#32473c" stroke-width="3"/>
+<path d="M203 159q41-5 31 22q-10 15-31 10m207-32q-40-8-30 22q11 15 30 10" fill="none" stroke="#32473c" stroke-width="3"/>
+<ellipse cx="160" cy="140" rx="43" ry="14" fill="#efefdf" stroke="#32473c" stroke-width="3"/><ellipse cx="452" cy="140" rx="43" ry="14" fill="#efefdf" stroke="#32473c" stroke-width="3"/>
+<circle cx="60" cy="90" r="18" fill="#e8ae48"/><circle cx="544" cy="90" r="18" fill="#e8ae48"/><path d="M76 104l37 26M521 104l-32 26" stroke="#956623" stroke-width="4"/><text x="32" y="281" font-size="16">Sombra projetada para a direita</text><text x="325" y="281" font-size="16">Sombra projetada para a esquerda</text></g></svg>

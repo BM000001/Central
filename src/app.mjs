@@ -4,12 +4,13 @@ import {planner} from './planner.mjs';
 import {english, cpor, englishReview} from './learning.mjs';
 import {contentPage, extras} from './content.mjs';
 import {bible, library, diary, settings, recordPage} from './personal.mjs';
+import {explore, editorialItem, editorialGuide, editorialReview, editorialExam, listening} from './editorial.mjs';
 import {localDate} from '../data/season.mjs';
 
 const main = document.querySelector('main');
 const output = document.querySelector('#status');
 const themes = {estudio:'Estúdio', papel:'Papel', pulso:'Pulso'};
-const theme = new URL(location.href).searchParams.get('tema');
+const theme = new URL(location.href).searchParams.get('tema') || 'estudio';
 if (Object.hasOwn(themes, theme)) {
   document.documentElement.dataset.theme = theme;
   document.getElementById('theme-name').textContent = themes[theme] + ' · PROPOSTA';
@@ -18,12 +19,8 @@ let storage;
 try { storage = localStorage; } catch { storage = {getItem(){throw Error();}, setItem(){throw Error();}}; }
 const store = createStore(storage);
 const deck = [
-  ['▷', 'Hoje', 'today'], ['Aa', 'Inglês', 'english'], ['◎','CPOR', 'cpor'],
-  ['✳','Dossiês','catalog/B'], ['▤','Artigos','catalog/A'], ['♫','Áudio','catalog/D'],
-  ['▥','Bíblia','bible'], ['▧','Literatura','library'], ['✎','Diário','diary'],
-  ['▦','Agenda','calendar'], ['＋','Prática','extras'], ['↗','Evolução','progress'],
-  ['◇','Cultura','catalog/G'], ['▣','Cinema','catalog/H'], ['↳','Faculdade','studies'],
-  ['⌁','Saúde','health'], ['⊕','Orçamento','finance'], ['⚙','Ajustes','settings']
+  ['▷', 'Hoje', 'today'], ['◇', 'Explorar', 'explorar'], ['♫', 'Escuta ativa', 'escuta'],
+  ['↗', 'Progresso', 'progress']
 ];
 
 const title = (name, subtitle) => el('div', {class:'heading'},
@@ -53,7 +50,7 @@ function home() {
     el('nav', {class:'deck', 'aria-label':'Comandos da Central'}, deck.map(([mark, label, route]) =>
       el('a', {href:'#/' + route, class:'key' + (route === 'today' ? ' key-primary' : '')},
         el('span', {class:'key-symbol', 'aria-hidden':'true'}, mark), el('span', {}, label))))),
-    theme && el('nav', {class:'preview-rail', 'aria-label':'Trocar identidade de prévia'},
+    el('nav', {class:'preview-rail', 'aria-label':'Trocar identidade de prévia'},
       Object.entries(themes).map(([name, label]) => el('a', {href:'?tema=' + name + '#/', 'aria-current':theme === name ? 'page' : null}, label)))
   ];
 }
@@ -66,7 +63,7 @@ function progress() {
   return [title('Evolução', 'Participação, prática e evidências'),
     card(el('h2', {}, 'Participação'), text(completed + ' atividades registradas como concluídas ou revisadas.')),
     card(el('h2', {}, 'Prática independente'), text(first + ' acertos na primeira tentativa em ' + attempts.length + ' itens praticados.'),
-      nav('Revisar Inglês', 'review/english'), ' · ', nav('Revisar CPOR', 'cpor/review')),
+      nav('Revisar Inglês', 'revisao/ingles'), ' · ', nav('Revisar CPOR', 'revisao')),
     card(el('h2', {}, 'Evidências'), text(points + ' XP simbólico. Respostas e aplicação são registradas separadamente de XP.')),
     ctx.state.legacy && card(el('h2', {}, 'Registros anteriores'), text('O acervo da versão 0.4 foi preservado no backup da Central.'))];
 }
@@ -74,6 +71,14 @@ function progress() {
 function route(parts) {
   const [screen, arg, third] = parts;
   switch (screen) {
+    case 'today-reflection': return [title('Revisão da temporada'), nav('Hoje', 'today'),
+      card(el('h2', {}, 'No caderno'), text('Escolha uma evidência de aprendizagem, uma dificuldade que ainda merece tempo e uma atividade que deseja manter. Escreva o próximo passo que cabe na sua rotina.'))];
+    case 'explorar': return explore(ctx, arg);
+    case 'escuta': return listening(ctx);
+    case 'acervo': return editorialItem(ctx, arg, third);
+    case 'guia': return editorialGuide(ctx, arg);
+    case 'revisao': return editorialReview(ctx, arg);
+    case 'simulado': return editorialExam(ctx, arg);
     case 'today': case 'calendar': return planner(ctx, screen, arg);
     case 'english': return english(ctx, arg);
     case 'review': return englishReview(ctx);
@@ -101,7 +106,7 @@ function render(moveFocus = false) {
   main.dataset.screen = parts[0] || 'home';
   document.title = (main.querySelector('h1')?.textContent ?? 'Central') + ' · Projeto 2027';
   if (moveFocus) {
-    main.querySelector('h1')?.focus({preventScroll:true});
+    (main.querySelector('h1') || main).focus({preventScroll:true});
     window.scrollTo(0, 0);
   }
   if (store.warning) ctx.feedback(store.warning);

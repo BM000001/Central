@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 344" role="img" aria-labelledby="titulo desc">
+<title id="titulo">Geometria · recuo no canto</title><desc id="desc">Retângulo inicial: 8 × 5, área 40, contorno 26 • Retire do canto 2 × 3: área 34 • Dois trechos somem e reaparecem como bordas internas do L: contorno 26</desc>
+<rect width="640" height="344" rx="18" fill="#f8f3e9"/>
+<text x="25" y="40" font-family="system-ui,sans-serif" font-size="24" font-weight="700" fill="#173a32">Geometria · recuo no canto</text>
+<rect x="25" y="63" width="590" height="69" rx="9" fill="#e4eee6"/><circle cx="52" cy="97" r="15" fill="#1c5749"/><text x="52" y="103" text-anchor="middle" font-family="system-ui" font-size="17" fill="white">1</text>
+<text x="82" y="90" font-family="system-ui,sans-serif" font-size="17" fill="#173a32">Retângulo inicial: 8 × 5, área 40, contorno 26</text>
+<rect x="25" y="154" width="590" height="69" rx="9" fill="#e4eee6"/><circle cx="52" cy="188" r="15" fill="#1c5749"/><text x="52" y="194" text-anchor="middle" font-family="system-ui" font-size="17" fill="white">2</text>
+<text x="82" y="181" font-family="system-ui,sans-serif" font-size="17" fill="#173a32">Retire do canto 2 × 3: área 34</text>
+<rect x="25" y="245" width="590" height="69" rx="9" fill="#e4eee6"/><circle cx="52" cy="279" r="15" fill="#1c5749"/><text x="52" y="285" text-anchor="middle" font-family="system-ui" font-size="17" fill="white">3</text>
+<text x="82" y="272" font-family="system-ui,sans-serif" font-size="17" fill="#173a32">Dois trechos somem e reaparecem como bordas internas do L:</text>
+<text x="82" y="296" font-family="system-ui,sans-serif" font-size="17" fill="#173a32">contorno 26</text>
+</svg>

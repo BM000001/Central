@@ -22,7 +22,7 @@ async function main() {
       page.on('pageerror', error => errors.push(error.message));
       await visit(page, '?tema=' + theme);
       const buttons = page.locator('.deck a');
-      assert.equal(await buttons.count(),18);
+      assert.equal(await buttons.count(),4);
       for (const name of await buttons.allTextContents()) {
         await page.locator('.deck a').filter({hasText:name}).click();
         await page.waitForFunction(() => document.activeElement.tagName === 'H1');
@@ -39,7 +39,7 @@ async function main() {
       }
       assert.deepEqual(errors, []);
       await context.close();
-      console.log(theme, width, 'px · 18 teclas, 5 telas, foco e largura');
+      console.log(theme, width, 'px · 4 teclas, 5 telas, foco e largura');
     }
 
     const context = await browser.newContext({...contextOptions, viewport:{width:390,height:850},acceptDownloads:true});

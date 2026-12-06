@@ -23,7 +23,7 @@ test('catálogo, temporadas e cobertura oficial', () => {
   assert.deepEqual(new Set(schedule.flatMap(day => day.checkpoints ?? [])), new Set(topics.map(topic => topic.id)));
   assert.deepEqual(new Set(season.flatMap(day => day.companion ? [day.companion] : [])),
     new Set(units.flatMap(unit => unit.sessions.map((session, i) => unit.id + '.' + (i + 1)))));
-  assert.equal(describe('E01.1')[1], 'english/E01.1');
+  assert.equal(describe('E01.1')[1], 'acervo/ingles:E01/1');
   assert.ok(topics.every(topic => topic.theory && topic.example && topic.questions.length === 2));
 });
 

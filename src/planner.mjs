@@ -166,20 +166,6 @@ export function planner(ctx, mode, value) {
       return item ? session(ctx, 'queue:' + item.uid, day, 'Sugestão da fila', item) : [];
     });
   return [ctx.title(date === ctx.today ? 'Hoje' : 'Plano do dia', dateLabel(date)),
-    el('div', {class:'actions'}, nav('Agenda completa', 'calendar'),
-      form('Ir para a data', ({day}) => ctx.go('today/' + day), field('Escolher dia', 'day', date, {type:'date',required:''}))),
-    el('details', {'data-section':'commitment'}, el('summary', {}, commitment ? 'Compromisso · ' + commitment : 'Registrar compromisso confirmado'),
-      form('Guardar compromisso', ({commitment}) => ctx.save(state => {
-        if (commitment.trim()) state.notebook[commitmentKey] = commitment.trim();
-        else delete state.notebook[commitmentKey];
-      }, 'Compromisso atualizado.'), field('Compromisso', 'commitment', commitment)),
-      text('A seleção do CPOR só entra no calendário após confirmação.')),
-    !day.rest && el('details', {'data-section':'time'}, el('summary', {}, 'Tempo disponível · ' + minutes + ' min'),
-      form('Guardar tempo para esta data', ({minutes}) => ctx.save(state => {
-        if (minutes === '') delete state.notebook['time/' + date];
-        else state.notebook['time/' + date] = minutes;
-      }, 'Tempo do dia atualizado.'), field('Minutos para este dia', 'minutes', ctx.state.notebook['time/' + date] ?? '', {type:'number',min:0,max:720,placeholder:String(ctx.state.minutes)}))),
-
     isRest ? card(el('h2', {}, day.rest || 'Descanso escolhido'), text('Seu tempo livre permanece disponível.'),
       !day.rest && button('Voltar ao plano', () => ctx.save(state => { delete state.notebook['rest/' + date]; }))) :
     [commitment && text('Se o compromisso ocupar o bloco de estudo, substitua a prioridade ou escolha descanso.'),
@@ -192,6 +178,20 @@ export function planner(ctx, mode, value) {
       day.companion && !hasReplacement && session(ctx, day.companion, day, 'Complemento'),
       button('Reservar o dia para descanso', () => ctx.save(state => { state.notebook['rest/' + date] = 'sim'; }))],
     queue,
+    el('details', {'data-section':'date'}, el('summary', {}, 'Escolher outra data'),
+      nav('Agenda completa', 'calendar'),
+      form('Ir para a data', ({day}) => ctx.go('today/' + day), field('Data', 'day', date, {type:'date',required:''}))),
+    el('details', {'data-section':'commitment'}, el('summary', {}, commitment ? 'Compromisso · ' + commitment : 'Registrar compromisso confirmado'),
+      form('Guardar compromisso', ({commitment}) => ctx.save(state => {
+        if (commitment.trim()) state.notebook[commitmentKey] = commitment.trim();
+        else delete state.notebook[commitmentKey];
+      }, 'Compromisso atualizado.'), field('Compromisso', 'commitment', commitment)),
+      text('A seleção do CPOR só entra no calendário após confirmação.')),
+    !day.rest && el('details', {'data-section':'time'}, el('summary', {}, 'Tempo disponível · ' + minutes + ' min'),
+      form('Guardar tempo para esta data', ({minutes}) => ctx.save(state => {
+        if (minutes === '') delete state.notebook['time/' + date];
+        else state.notebook['time/' + date] = minutes;
+      }, 'Tempo do dia atualizado.'), field('Minutos para este dia', 'minutes', ctx.state.notebook['time/' + date] ?? '', {type:'number',min:0,max:720,placeholder:String(ctx.state.minutes)}))),
     day.optional.length > 0 && card(el('h2', {}, 'Se sobrar tempo'),
       el('ul', {}, day.optional.map(id => el('li', {}, nav(describe(id, day)[0], describe(id, day)[1])))))];
 }

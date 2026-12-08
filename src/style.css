@@ -75,6 +75,8 @@ textarea{min-height:120px;resize:vertical;line-height:1.5}
 form .primary{margin-top:6px}
 details{border-block-start:1px solid var(--line);padding:8px 0;margin:12px 0}
 summary{cursor:pointer;min-height:44px}
+summary::marker{content:'▸  ';color:var(--accent)}
+details[open]>summary::marker{content:'▾  '}
 .feedback{margin:8px 0;font-weight:700;color:var(--accent)}
 .answer-list{display:grid;gap:8px}
 .shelf,.calendar,.journal-list,.lesson-map,.topic-list{padding:0;list-style:none}

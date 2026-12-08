@@ -1,15 +1,22 @@
+const {interruptibleOrigin} = require('./browser-origin.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {chromium, webkit, devices} = require('playwright');
-const base = process.env.CENTRAL_URL ?? 'http://127.0.0.1:8151/';
+let base = process.env.CENTRAL_URL ?? 'http://127.0.0.1:8151/';
 const webkitPath = process.env.CENTRAL_WEBKIT_PATH;
 const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
 
 (async () => {
-  const browser = webkitPath
+  const useWebKit = process.env.CENTRAL_BROWSER === 'webkit' || webkitPath;
+  const browser = useWebKit
     ? await webkit.launch({executablePath:webkitPath})
-    : await chromium.launch({executablePath:'/usr/bin/chromium', args:['--no-sandbox','--ignore-certificate-errors']});
+    : await chromium.launch({executablePath:process.env.CENTRAL_CHROMIUM, args:['--no-sandbox']});
+  let network;
   try {
+    if (useWebKit && !cookiePath) {
+      network = await interruptibleOrigin(base);
+      base = network.url;
+    }
     const context = await browser.newContext({...devices['iPhone 13'], reducedMotion:'reduce'});
     if (cookiePath) await context.addCookies(JSON.parse(fs.readFileSync(cookiePath, 'utf8')));
     const page = await context.newPage();
@@ -30,7 +37,7 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
       assert.deepEqual(await page.locator('.deck a > span:last-child').allTextContents(), ['Hoje','Explorar','Escuta ativa','Progresso']);
       await page.getByRole('link',{name:'Explorar',exact:true}).click();
       await page.getByLabel('Buscar no acervo').fill('Geometria espacial');
-      assert.match(await page.locator('main').innerText(), /1 resultados/);
+      assert.match(await page.locator('main').innerText(), /1 resultado/);
       await page.getByRole('link',{name:/Geometria espacial/}).click();
       await page.locator('.reading').waitFor();
       assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
@@ -90,10 +97,10 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
 
     await open('escuta');
     assert.equal(await page.locator('main .audio-player').count(),6);
-    await page.getByRole('button',{name:'Áudios'}).click();
+    await page.getByRole('link',{name:'Áudios'}).click();
     await page.getByRole('heading',{name:'Finding the library'}).waitFor();
-    await page.getByRole('button',{name:'Cinema'}).click();
-    assert.equal(await page.locator('main .audio-player').count(),6);
+    await page.getByRole('link',{name:'Cinema'}).click();
+    await page.waitForFunction(() => document.querySelectorAll('main .audio-player').length === 6);
 
     await open('acervo/dossies:B08');
     await page.locator('iframe').scrollIntoViewIfNeeded();
@@ -116,14 +123,17 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
       if (!navigator.serviceWorker.controller) await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, {once:true}));
     });
     await open('acervo/artigos:A03');
-    await context.setOffline(true);
+    if (network) network.disconnect();
+    else await context.setOffline(true);
     await page.reload();
     await page.locator('.reading').waitFor();
     assert.match(await h1().innerText(), /Manuscritos/);
-    await context.setOffline(false);
+    if (network) network.reconnect();
+    else await context.setOffline(false);
     assert.deepEqual(exceptions, []);
     console.log('Três temas, teclado/foco, busca, fila persistente, treino, revisão, simulado, inglês, originais, dois simuladores, piano e leitura offline: OK.');
   } finally {
     await browser.close();
+    await network?.close();
   }
 })().catch(error => { console.error(error.message); process.exitCode=1; });

@@ -158,11 +158,12 @@ export function diary(ctx, id) {
   const old = ctx.state.diary.find(entry => entry.id === id);
   const model = old ?? ctx.state.draft;
   const editor = form(old ? 'Atualizar entrada' : 'Guardar entrada', ({title, body, tags}) => {
-    ctx.save(state => {
+    const saved = ctx.save(state => {
       const entry = {id: old?.id ?? uid(), date: old?.date ?? labelDate(), title, body, tags};
       state.diary = old ? state.diary.map(row => row.id === id ? entry : row) : [entry, ...state.diary];
       if (!old) state.draft = {title: '', body: '', tags: ''};
     }, 'Entrada guardada.', false);
+    if (!saved) return;
     if (old) ctx.go('diary');
     else ctx.render();
   }, field('Título', 'title', model.title), field('Tags', 'tags', model.tags),
@@ -226,7 +227,7 @@ function readImport(file, ctx) {
   if (!file) return;
   file.text().then(content => {
     const imported = JSON.parse(content);
-    if (imported.kind === 'central-reading-history') {
+    if (imported?.kind === 'central-reading-history') {
       ctx.save(state => importReadingHistory(state, imported), 'Histórico importado. Posições, sessões e situações já registradas foram preservadas.');
       return;
     }
@@ -236,9 +237,9 @@ function readImport(file, ctx) {
 }
 
 export function settings(ctx) {
-  const exporter = () => {
-    const url = URL.createObjectURL(new Blob([JSON.stringify(ctx.state, null, 2)], {type: 'application/json'}));
-    const link = el('a', {href: url, download: 'central-backup-' + labelDate() + '.json'});
+  const download = (contents, name) => {
+    const url = URL.createObjectURL(new Blob([contents], {type: 'application/json'}));
+    const link = el('a', {href:url, download:'central-' + name + '-' + labelDate() + '.json'});
     document.body.append(link);
     link.click();
     link.remove();
@@ -249,8 +250,17 @@ export function settings(ctx) {
       field('Minutos disponíveis em dia útil', 'minutes', ctx.state.minutes, {type:'number',min:0,max:720,required:''}))),
     card(el('h2', {}, 'Backup e histórico'),
       text('Diário, finanças e progresso ficam no navegador. A prévia e a versão publicada têm armazenamentos independentes. Guarde o arquivo exportado em local privado.'),
-      button('Exportar dados', exporter),
-      el('label', {}, 'Importar backup ou histórico privado', el('input', {type:'file', accept:'.json,application/json', onchange:event => readImport(event.target.files[0], ctx)}))),
+      button('Exportar dados', () => download(JSON.stringify(ctx.state, null, 2), 'backup')),
+      ctx.unreadable !== undefined && button('Exportar registro original', () => download(ctx.unreadable, 'recuperacao')),
+      el('label', {}, 'Importar backup ou histórico privado', el('input', {type:'file', accept:'.json,application/json', onchange:event => {
+        const input = event.target;
+        const file = input.files[0];
+        input.value = '';
+        readImport(file, ctx);
+      }}))),
+    card(el('h2', {}, 'Registros pessoais'), el('div', {class:'actions'},
+      [['Diário','diary'],['Estante','library'],['Bíblia','bible'],['Faculdade','studies'],['Saúde','health'],
+        ['Finanças','finance'],['Atividades próprias','extras']].map(([label, route]) => nav(label, route)))),
     card(el('h2', {}, 'Experimente os três estilos'), ['estudio', 'papel', 'pulso'].map((theme, i) =>
       el('p', {}, el('a', {href:'?tema='+theme+'#/'}, ['Estúdio','Papel','Pulso'][i]))))
   ];

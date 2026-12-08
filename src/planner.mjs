@@ -1,3 +1,4 @@
+import {loadEditorial, loadView, readQueue} from './editorial.mjs';
 import {el, text, card, nav, button, form, field, dateLabel} from './dom.mjs';
 import {actionsFor, recoveryFor, setActivity, slotKey, statusOf} from './state.mjs';
 import {dateAfter, season} from '../data/season.mjs';
@@ -61,31 +62,49 @@ const minutesFor = (state, date) => Number(state.notebook['time/' + date] ?? sta
 function suggestRecovery(state, day, today) {
   const minutes = minutesFor(state, day.date);
   if (day.date !== today || day.rest || minutes < 20) return null;
+  const claimed = state.notebook['recovery/' + today];
+  if (claimed) {
+    const [date, id] = claimed.split('/');
+    const source = schedule.find(entry => entry.date === date && [entry.primary, entry.companion].includes(id));
+    const active = ['Iniciada', 'Pausada'].includes(statusOf(state, claimed));
+    return source && active ? {day:source, id} : null;
+  }
   const postponed = recoveryFor({...state, minutes}, day.date);
-  if (postponed) return schedule.find(entry => entry.date === postponed.date);
+  if (postponed) return {day:schedule.find(entry => entry.date === postponed.date), id:postponed.id};
   const previous = schedule.findLast(entry => entry.date < today && entry.date >= dateAfter(today, -3) &&
-    entry.primary && entry.checkpoints?.length && !state.notebook['rest/' + entry.date]);
-  const status = previous && statusOf(state, slotKey(previous.date, previous.primary));
-  return ['Planejada', 'Pausada', 'Iniciada'].includes(status) ? previous : null;
+    entry.primary && entry.checkpoints?.length && !state.notebook['rest/' + entry.date] &&
+    ['Planejada', 'Pausada', 'Iniciada'].includes(statusOf(state, slotKey(entry.date, entry.primary))));
+  return previous ? {day:previous, id:previous.primary} : null;
 }
 
-function session(ctx, id, day, role) {
+function session(ctx, id, day, role, item) {
   const key = slotKey(day.date, id);
   const stored = ctx.state.activity[key];
   const replacement = day.companion && stored?.replacement === day.companion ? stored.replacement : null;
-  const [title, route, duration] = describe(replacement ?? id, day);
+  const [title, route, duration] = item
+    ? [item.title, 'acervo/' + item.uid, item.minutesEstimate]
+    : describe(replacement ?? id, day);
+  const canReplace = day.companion && statusOf(ctx.state, slotKey(day.date, day.companion)) === 'Planejada';
+  const record = (next, message, refresh = true) => ctx.save(state => {
+    setActivity(state, key, next, ctx.today);
+    if (item) state.notebook['queue-plan/' + day.date] = item.uid;
+    if (role === 'Retomada sugerida') state.notebook['recovery/' + ctx.today] = key;
+  }, message, refresh);
   const allowed = actionsFor(ctx.state, key);
   const status = statusOf(ctx.state, key);
   const controls = [
     allowed.includes('Iniciada') && button(status === 'Planejada' ? 'Iniciar' : 'Continuar', () => {
-      ctx.save(state => setActivity(state, key, 'Iniciada'), '', false);
-      ctx.go(route);
+      if (record('Iniciada', '', false)) ctx.go(route);
     }, 'primary'),
-    status === 'Iniciada' && nav('Continuar', route, 'primary'),
-    allowed.includes('Pausada') && button('Pausar', () => ctx.save(state => setActivity(state, key, 'Pausada'), 'Atividade pausada.')),
-    allowed.includes('Adiada') && button('Adiar', () => ctx.save(state => setActivity(state, key, 'Adiada'), 'Atividade adiada.')),
-    allowed.includes('Concluída') && button('Concluir', () => ctx.save(state => setActivity(state, key, 'Concluída'), 'Conclusão registrada.')),
-    allowed.includes('Revisada') && button('Marcar revisão', () => ctx.save(state => setActivity(state, key, 'Revisada'), 'Revisão registrada.'))
+    status === 'Iniciada' && (role === 'Retomada sugerida'
+      ? button('Continuar', () => {
+        if (ctx.save(state => { state.notebook['recovery/' + ctx.today] = key; }, '', false)) ctx.go(route);
+      }, 'primary')
+      : nav('Continuar', route, 'primary')),
+    allowed.includes('Pausada') && button('Pausar', () => record('Pausada', 'Atividade pausada.')),
+    allowed.includes('Adiada') && button('Adiar', () => record('Adiada', 'Atividade adiada.')),
+    allowed.includes('Concluída') && button('Concluir', () => record('Concluída', 'Conclusão registrada.')),
+    allowed.includes('Revisada') && button('Marcar revisão', () => record('Revisada', 'Revisão registrada.'))
   ];
   return card(text(role, 'eyebrow'), el('h2', {}, title),
     text(duration + ' min estimados · ' + status, 'muted'),
@@ -94,11 +113,25 @@ function session(ctx, id, day, role) {
         el('ul', {}, day.checkpoints.slice(1).map(topicId => el('li', {},
           nav(topics.find(topic => topic.id === topicId).title, topicRoute(topicId)))))),
     el('div', {class:'actions'}, controls),
-    role === 'Prioridade' && status === 'Planejada' && day.companion &&
+    role === 'Prioridade' && status === 'Planejada' && (replacement || canReplace) &&
       button(replacement ? 'Restaurar prioridade' : 'Substituir por ' + describe(day.companion, day)[0], () =>
         ctx.save(state => {
           state.activity[key] = {status:'Planejada', changed:ctx.today, ...(replacement ? {} : {replacement:day.companion})};
         }, 'Prioridade atualizada.')));
+}
+
+export function queueSuggestion(state, items, day, available) {
+  const saved = state.notebook['queue-plan/' + day.date];
+  if (saved) return items.find(item => item.uid === saved);
+  const unavailable = new Set([...day.optional.map(id => describe(id, day)[1]), ...((day.checkpoints ?? []).map(topicRoute))]);
+  for (const id of [day.primary, day.companion].filter(Boolean)) {
+    unavailable.add(describe(id, day)[1].split('/').slice(0, 2).join('/'));
+  }
+  return readQueue(state).map(uid => items.find(item => item.uid === uid)).find(item =>
+    item && item.minutesEstimate > 0 && item.minutesEstimate <= available &&
+    !unavailable.has('acervo/' + item.uid) &&
+    !Object.entries(state.activity).some(([key, entry]) => key.endsWith('/queue:' + item.uid) &&
+      ['Concluída', 'Revisada'].includes(entry.status)));
 }
 
 export function planner(ctx, mode, value) {
@@ -117,17 +150,31 @@ export function planner(ctx, mode, value) {
   const commitment = ctx.state.notebook[commitmentKey] ?? '';
   const primaryKey = day.primary && slotKey(date, day.primary);
   const recoveryKey = 'ignore-recovery/' + date;
-  const recovered = !ctx.state.notebook[recoveryKey] && recovery;
+  const recovered = !isRest && !ctx.state.notebook[recoveryKey] && recovery;
+  const activeBudget = (source, id, asRecovery = false) => {
+    const data = ctx.state.activity[slotKey(source.date, id)];
+    return ['Concluída', 'Revisada'].includes(data?.status) || (!asRecovery && data?.status === 'Adiada')
+      ? 0 : describe(data?.replacement ?? id, source)[2];
+  };
+  const hasReplacement = ctx.state.activity[primaryKey]?.replacement === day.companion && Boolean(day.companion);
+  const remaining = minutes - (day.primary ? activeBudget(day, day.primary) : 0) -
+    (day.companion && !hasReplacement ? activeBudget(day, day.companion) : 0) -
+    (recovered ? activeBudget(recovered.day, recovered.id, true) : 0);
+  const queue = !isRest && (ctx.state.notebook['queue-plan/' + date] || (remaining > 0 && readQueue(ctx.state).length)) &&
+    loadView(ctx, () => loadEditorial('index.json'), ({items}) => {
+      const item = queueSuggestion(ctx.state, items, day, remaining);
+      return item ? session(ctx, 'queue:' + item.uid, day, 'Sugestão da fila', item) : [];
+    });
   return [ctx.title(date === ctx.today ? 'Hoje' : 'Plano do dia', dateLabel(date)),
     el('div', {class:'actions'}, nav('Agenda completa', 'calendar'),
       form('Ir para a data', ({day}) => ctx.go('today/' + day), field('Escolher dia', 'day', date, {type:'date',required:''}))),
-    el('details', {}, el('summary', {}, commitment ? 'Compromisso · ' + commitment : 'Registrar compromisso confirmado'),
+    el('details', {'data-section':'commitment'}, el('summary', {}, commitment ? 'Compromisso · ' + commitment : 'Registrar compromisso confirmado'),
       form('Guardar compromisso', ({commitment}) => ctx.save(state => {
         if (commitment.trim()) state.notebook[commitmentKey] = commitment.trim();
         else delete state.notebook[commitmentKey];
       }, 'Compromisso atualizado.'), field('Compromisso', 'commitment', commitment)),
       text('A seleção do CPOR só entra no calendário após confirmação.')),
-    !day.rest && el('details', {}, el('summary', {}, 'Tempo disponível · ' + minutes + ' min'),
+    !day.rest && el('details', {'data-section':'time'}, el('summary', {}, 'Tempo disponível · ' + minutes + ' min'),
       form('Guardar tempo para esta data', ({minutes}) => ctx.save(state => {
         if (minutes === '') delete state.notebook['time/' + date];
         else state.notebook['time/' + date] = minutes;
@@ -138,12 +185,13 @@ export function planner(ctx, mode, value) {
     [commitment && text('Se o compromisso ocupar o bloco de estudo, substitua a prioridade ou escolha descanso.'),
       minutes < 20 && text('Tempo curto. Você pode trocar a prioridade, abrir só a explicação ou descansar.'),
       recovered ? [
-        session(ctx, recovered.primary, recovered, 'Retomada sugerida'),
+        session(ctx, recovered.id, recovered.day, 'Retomada sugerida'),
         button('Seguir o plano de hoje', () => ctx.save(state => { state.notebook[recoveryKey] = 'sim'; })),
         el('details', {}, el('summary', {}, 'Ver a prioridade original'), session(ctx, day.primary, day, 'Prioridade'))
       ] : session(ctx, day.primary, day, 'Prioridade'),
-      day.companion && ctx.state.activity[primaryKey]?.replacement !== day.companion && session(ctx, day.companion, day, 'Complemento'),
+      day.companion && !hasReplacement && session(ctx, day.companion, day, 'Complemento'),
       button('Reservar o dia para descanso', () => ctx.save(state => { state.notebook['rest/' + date] = 'sim'; }))],
+    queue,
     day.optional.length > 0 && card(el('h2', {}, 'Se sobrar tempo'),
       el('ul', {}, day.optional.map(id => el('li', {}, nav(describe(id, day)[0], describe(id, day)[1])))))];
 }

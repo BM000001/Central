@@ -41,7 +41,7 @@ p{overflow-wrap:anywhere}
 .heading{margin:20px 0}
 .deck-shell{max-width:720px;margin:auto;background:var(--surface);border:1px solid var(--line);border-radius:calc(var(--radius) + 10px);padding:clamp(12px,3vw,30px);box-shadow:0 8px 0 var(--edge)}
 .deck-shell .heading{margin:4px 0 16px}
-.deck{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(7px,1.5vw,12px)}
+.deck{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(7px,1.5vw,12px)}
 .key{min-height:78px;padding:6px 2px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;border:1px solid var(--line);border-radius:var(--radius);text-decoration:none;background:var(--key);box-shadow:0 4px 0 var(--edge);color:var(--ink);font-size:clamp(.79rem,2.7vw,1rem);font-weight:720;text-align:center;transition:transform .12s,box-shadow .12s}
 .key:hover{transform:translateY(-1px)}
 .key:active{transform:translateY(3px);box-shadow:0 1px 0 var(--edge)}
@@ -74,7 +74,7 @@ input,select,textarea{min-width:0;width:100%;min-height:44px;padding:9px 10px;bo
 textarea{min-height:120px;resize:vertical;line-height:1.5}
 form .primary{margin-top:6px}
 details{border-block-start:1px solid var(--line);padding:8px 0;margin:12px 0}
-summary{cursor:pointer;min-height:36px}
+summary{cursor:pointer;min-height:44px}
 .feedback{margin:8px 0;font-weight:700;color:var(--accent)}
 .answer-list{display:grid;gap:8px}
 .shelf,.calendar,.journal-list,.lesson-map,.topic-list{padding:0;list-style:none}
@@ -87,10 +87,10 @@ summary{cursor:pointer;min-height:36px}
 .calendar p,.shelf p,.topic-list p,.journal-list li p{margin:0}
 .journal-list time{display:block;color:var(--sub)}
 footer{border-top:1px solid var(--line);border-bottom:0}
-#status:not(:empty){max-width:760px;margin:5px auto 14px;background:var(--surface);padding:10px;border-inline-start:4px solid var(--accent)}
+#status:not(:empty){position:sticky;top:env(safe-area-inset-top);z-index:2;max-width:760px;margin:5px auto 14px;background:var(--surface);padding:10px;border-inline-start:4px solid var(--accent)}
 .skip{position:absolute;transform:translateY(-200%);background:var(--surface);padding:10px;z-index:4}
 .skip:focus{transform:none}
-@media(min-width:660px){.deck{grid-template-columns:repeat(6,minmax(0,1fr))}.key{min-height:100px}}
+@media(min-width:660px){.deck{grid-template-columns:repeat(4,minmax(0,1fr))}.key{min-height:100px}}
 @media(prefers-reduced-motion:reduce){.key{transition:none}.key:hover,.key:active{transform:none}}
 .dossier-map figcaption p,.diagram li p{margin:4px 0 0}
 .diagram li p{color:var(--sub);margin-inline-start:1.5em}
@@ -120,4 +120,8 @@ th,td{padding:.62rem;text-align:start;border-block-end:1px solid var(--line);ver
 .reading blockquote {font-size:1.05em}
 .simulator {display:block;width:100%;min-height:34rem;border:1px solid var(--line);border-radius:var(--radius);background:white}
 button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);color:var(--on-accent);border-radius:var(--radius);padding-inline:12px}
-@media(min-width:660px){.deck{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sections{max-width:950px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.sections[hidden]{display:none}
+.sections a{display:grid;place-items:center;min-height:48px;color:var(--sub);text-decoration:none;font-size:clamp(.82rem,3.6vw,1rem);border-bottom:3px solid transparent}
+.sections a[aria-current]{color:var(--ink);border-bottom-color:var(--accent);font-weight:750}
+:root[data-theme=neutral] h1,:root[data-theme=neutral] .reading{font-family:Georgia,serif}

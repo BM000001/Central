@@ -10,7 +10,7 @@ import {localDate} from '../data/season.mjs';
 const main = document.querySelector('main');
 const output = document.querySelector('#status');
 const themes = {estudio:'Estúdio', papel:'Papel', pulso:'Pulso'};
-const theme = new URL(location.href).searchParams.get('tema') || 'estudio';
+const theme = new URL(location.href).searchParams.get('tema');
 if (Object.hasOwn(themes, theme)) {
   document.documentElement.dataset.theme = theme;
   document.getElementById('theme-name').textContent = themes[theme] + ' · PROPOSTA';
@@ -27,15 +27,17 @@ const title = (name, subtitle) => el('div', {class:'heading'},
   subtitle && text(subtitle, 'eyebrow'), el('h1', {tabindex:'-1'}, name));
 const ctx = {
   get state() { return store.state; },
+  get unreadable() { return store.unreadable; },
   get today() { return localDate(); },
   title,
   render,
   feedback(message) { output.textContent = message; },
   save(update, message = '', refresh = true) {
     try { store.commit(update); }
-    catch (error) { ctx.feedback(error.message); return; }
+    catch (error) { ctx.feedback(error.message); return false; }
     if (refresh) render();
-    ctx.feedback([message, store.warning].filter(Boolean).join(' '));
+    ctx.feedback(store.warning || message);
+    return true;
   },
   go(route) {
     const hash = '#/' + route;
@@ -58,23 +60,26 @@ function home() {
 function progress() {
   const attempts = Object.values(ctx.state.attempts);
   const first = attempts.filter(item => item.history[0]?.correct).length;
+  const studied = Object.keys(ctx.state.notebook).filter(key => key.startsWith('editorial/studied/')).length;
+  const due = attempts.filter(item => item.due && item.due <= ctx.today).length;
   const points = Object.values(ctx.state.ledger).reduce((total, xp) => total + xp, 0);
   const completed = Object.values(ctx.state.activity).filter(entry => ['Concluída','Revisada'].includes(entry.status)).length;
-  return [title('Evolução', 'Participação, prática e evidências'),
-    card(el('h2', {}, 'Participação'), text(completed + ' atividades registradas como concluídas ou revisadas.')),
-    card(el('h2', {}, 'Prática independente'), text(first + ' acertos na primeira tentativa em ' + attempts.length + ' itens praticados.'),
+  return [title('Progresso'),
+    card(el('h2', {}, 'Participação'), text(completed === 1 ? '1 atividade concluída ou revisada.' : completed + ' atividades concluídas ou revisadas.'), text(studied + ' estudos no acervo.')),
+    card(el('h2', {}, 'Prática e revisão'), text(first + ' primeiras tentativas registradas como corretas em ' + attempts.length + ' itens praticados.'),
+      text(due + ' questões com revisão disponível.'),
       nav('Revisar Inglês', 'revisao/ingles'), ' · ', nav('Revisar CPOR', 'revisao')),
-    card(el('h2', {}, 'Evidências'), text(points + ' XP simbólico. Respostas e aplicação são registradas separadamente de XP.')),
-    ctx.state.legacy && card(el('h2', {}, 'Registros anteriores'), text('O acervo da versão 0.4 foi preservado no backup da Central.'))];
+    card(el('h2', {}, 'Evidências'), text(points + ' XP de participação.')),
+    ctx.state.legacy && card(el('h2', {}, 'Registros anteriores'), text('Os registros da versão 0.4 foram preservados no backup da Central.'))];
 }
 
 function route(parts) {
   const [screen, arg, third] = parts;
   switch (screen) {
     case 'today-reflection': return [title('Revisão da temporada'), nav('Hoje', 'today'),
-      card(el('h2', {}, 'No caderno'), text('Escolha uma evidência de aprendizagem, uma dificuldade que ainda merece tempo e uma atividade que deseja manter. Escreva o próximo passo que cabe na sua rotina.'))];
+      card(el('h2', {}, 'No caderno'), text('Escolha uma evidência de aprendizagem, uma dificuldade que ainda merece tempo e uma atividade que deseja manter. Escreva o próximo passo que cabe na sua rotina.'), nav('Abrir diário', 'diary'))];
     case 'explorar': return explore(ctx, arg);
-    case 'escuta': return listening(ctx);
+    case 'escuta': return listening(ctx, arg);
     case 'acervo': return editorialItem(ctx, arg, third);
     case 'guia': return editorialGuide(ctx, arg);
     case 'revisao': return editorialReview(ctx, arg);
@@ -100,6 +105,13 @@ function render(moveFocus = false) {
   let parts;
   try { parts = location.hash.startsWith('#/') ? location.hash.slice(2).split('/').map(decodeURIComponent) : ['']; }
   catch { parts = ['']; }
+  const active = document.activeElement;
+  const control = !moveFocus && main.contains(active) ? active : null;
+  const label = control?.textContent;
+  const name = control?.getAttribute('name');
+  const openSections = !moveFocus
+    ? [...main.querySelectorAll('details[open][data-section]')].map(node => node.dataset.section)
+    : [];
   const view = route(parts);
   main.replaceChildren(...view.flat(Infinity).filter(Boolean));
   main.dataset.route = location.hash || '#/';
@@ -109,6 +121,19 @@ function render(moveFocus = false) {
     (main.querySelector('h1') || main).focus({preventScroll:true});
     window.scrollTo(0, 0);
   }
+  main.querySelectorAll('details[data-section]').forEach(node => {
+    node.open = openSections.includes(node.dataset.section);
+  });
+  if (control) {
+    const equivalent = [...main.querySelectorAll(control.tagName)].find(node =>
+      name ? node.getAttribute('name') === name : node.textContent === label);
+    (equivalent || main.querySelector('h1') || main).focus({preventScroll:true});
+  }
+  document.querySelector('.sections').hidden = !parts[0];
+  document.querySelectorAll('.sections a').forEach((link, i) => {
+    if (parts[0] === deck[i][2]) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
+  });
   if (store.warning) ctx.feedback(store.warning);
 }
 window.addEventListener('hashchange', () => {
@@ -120,4 +145,4 @@ window.addEventListener('hashchange', () => {
 document.querySelector('.skip').addEventListener('click', event => { event.preventDefault(); main.focus(); });
 render();
 
-if (navigator.serviceWorker && window.isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => {});
+if (navigator.serviceWorker && window.isSecureContext) navigator.serviceWorker.register('./sw.js').catch(() => ctx.feedback('O modo offline não pôde ser preparado.'));

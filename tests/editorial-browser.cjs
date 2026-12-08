@@ -36,7 +36,7 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
       await open('', theme);
       assert.deepEqual(await page.locator('.deck a > span:last-child').allTextContents(), ['Hoje','Explorar','Escuta ativa','Progresso']);
       await page.getByRole('link',{name:'Explorar',exact:true}).click();
-      await page.getByLabel('Buscar no acervo').fill('Geometria espacial');
+      await page.getByRole('searchbox',{name:'Buscar no acervo'}).fill('Geometria espacial');
       assert.match(await page.locator('main').innerText(), /1 resultado/);
       await page.getByRole('link',{name:/Geometria espacial/}).click();
       await page.locator('.reading').waitFor();

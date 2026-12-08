@@ -82,10 +82,12 @@ async function main() {
 
     await visit(page, '#/today/2026-12-07');
     const plan = await page.locator('.card h2').first().innerText();
-    await page.getByRole('button',{name:'Iniciar',exact:true}).first().click();
+    await page.getByRole('button',{name:'Começar estudo',exact:true}).click();
     await page.getByRole('heading',{name:'Diagnóstico CPOR'}).waitFor();
     await visit(page, '#/today/2026-12-07');
-    await page.getByRole('button',{name:'Pausar',exact:true}).click();
+    const priority = page.locator('.ed-day-hero').filter({has: page.getByRole('heading',{name:'Diagnóstico inicial CPOR'})});
+    await priority.getByText('Mais opções',{exact:true}).click();
+    await priority.getByRole('button',{name:'Pausar',exact:true}).click();
     await page.reload();
     assert.match(await page.locator('.card').first().innerText(), /Pausada/);
     await visit(page, '#/today/2026-12-08');

@@ -138,18 +138,18 @@ const storageKey = 'central-2027-v1';
     await open('diary');
     assert.equal(await page.getByLabel('Entrada',{exact:true}).inputValue(), 'Rascunho fictício para restauração');
     assert.deepEqual(errors, []);
-    console.log(browser.browserType().name(), browser.version(),
-      '· iPhone 13 · Hoje, Progresso, fila, Escuta, rascunho e histórico de simulado, backup em contexto limpo e offline');
     const screenshot = process.env.CENTRAL_SCREENSHOT;
     if (screenshot) {
       await open('today/2026-12-08');
-      await page.screenshot({path:screenshot,fullPage:true});
+      await page.screenshot({path:screenshot});
     }
     network.reconnect();
     network.deny();
     const response = await page.reload();
     assert.equal(response.status(), 403);
     assert.match(await page.locator('body').innerText(), /Sessão encerrada/);
+    console.log(browser.browserType().name(), browser.version(),
+      '· iPhone 13 · Hoje, Progresso, fila, Escuta, simulado, backup em contexto limpo, offline e resposta 403');
     await context.close();
   } finally {
     await browser.close();

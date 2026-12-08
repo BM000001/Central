@@ -15,7 +15,7 @@ async function interruptibleOrigin(upstream) {
       return;
     }
     if (denied) {
-      response.writeHead(403, {'content-type':'text/plain'});
+      response.writeHead(403, {'content-type':'text/plain; charset=utf-8'});
       response.end('Sessão encerrada');
       return;
     }

@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import {readFileSync, existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {test} from 'node:test';
-import {describe, schedule} from '../src/planner.mjs';
+import {describe, queueSuggestion, schedule} from '../src/planner.mjs';
+
+import {emptyState, setActivity, slotKey} from '../src/state.mjs';
 
 const root = new URL('../editorial/', import.meta.url);
 const file = name => new URL(name, root);
@@ -71,4 +73,41 @@ test('preservação dos arquivos, aulas, questões e originais aprovados', () =>
   assert.ok(resources.find(r => r.id === 'PUB-A03').assetUrl.endsWith('/A03-PLoS-original.pdf'));
   assert.match(resources.find(r => r.id === 'PUB-A09').canonicalUrl, /^https:\/\/revistapesquisa\.fapesp\.br\//);
   assert.match(resources.find(r => r.id === 'PUB-A09-GENTRY').canonicalUrl, /^https:\/\/www\.cs\.cmu\.edu\//);
+});
+
+
+test('enunciados de prática editorial são distintos dentro de cada domínio', () => {
+  const prompts = new Set();
+  for (const {uid} of index.items) {
+    const item = json('items/' + uid.replace(':', '/') + '.json');
+    for (const {prompt} of item.questions ?? []) {
+      const key = uid.split(':')[0] + '/' + prompt.toLowerCase().trim().replace(/\s+/g, ' ');
+      assert.ok(!prompts.has(key), key);
+      prompts.add(key);
+    }
+  }
+});
+
+test('fila de Explorar propõe na ordem definida, respeitando duração, agenda e histórico', () => {
+  const state = emptyState();
+  const day = schedule.find(day => day.date === '2026-12-08');
+  const a = 'artigos:A03';
+  const b = 'artigos:A09';
+  const setQueue = entries => {state.notebook['editorial/queue'] = JSON.stringify(entries);};
+  const suggestion = available => queueSuggestion(state, index.items, day, available)?.uid;
+  setQueue([a, b, a, 'ausente:01']);
+  assert.equal(suggestion(120), a);
+  setQueue([b, a]);
+  assert.equal(suggestion(120), b);
+  assert.equal(suggestion(1), undefined);
+  const key = slotKey('2026-12-04', 'queue:' + b);
+  setActivity(state, key, 'Iniciada', '2026-12-04');
+  setActivity(state, key, 'Concluída', '2026-12-04');
+  assert.equal(suggestion(120), a);
+  state.notebook['queue-plan/' + day.date] = a;
+  setQueue([]);
+  assert.equal(suggestion(1), a);
+  setQueue(['cpor:M02', 'ingles:E01']);
+  delete state.notebook['queue-plan/' + day.date];
+  assert.equal(suggestion(120), undefined);
 });

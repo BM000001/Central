@@ -6,7 +6,7 @@ const {gzipSync} = require('node:zlib');
 const project = path.resolve(__dirname, '..');
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd:project,encoding:'utf8'}).trim();
 const tracked = execFileSync('git', ['ls-tree', '-r', '--name-only', revision], {cwd:project,encoding:'utf8'}).trim().split('\n');
-const shell = /^(?:index\.html|manifest\.webmanifest|sw\.js|icon(?:-192|-512)?\.(?:svg|png)|src\/[a-z-]+\.(?:mjs|css)|data\/[a-z-]+\.mjs|editorial\/index\.json|editorial\/files\/recursos\/[\w-]+\.html)$/;
+const shell = /^(?:index\.html|manifest\.webmanifest|sw\.js|icon(?:-192|-512)?\.(?:svg|png)|src\/[a-z-]+\.(?:mjs|css)|data\/[a-z-]+\.mjs|editorial\/(?:index|resources|exam)\.json|editorial\/files\/recursos\/[\w-]+\.html)$/;
 const types = {
   '.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.html':'text/html; charset=utf-8','.json':'application/json; charset=utf-8',

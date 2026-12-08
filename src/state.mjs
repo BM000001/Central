@@ -26,7 +26,11 @@ const object = value => value && typeof value === 'object' && !Array.isArray(val
 const str = value => typeof value === 'string';
 const dayPattern = /^\d{4}-\d{2}-\d{2}$/;
 const keyPattern = /^[\p{L}\p{N} .:@/_-]+$/u;
-const date = value => str(value) && dayPattern.test(value) && Number.isFinite(Date.parse(value + 'T12:00:00Z'));
+const date = value => {
+  if (!str(value) || !dayPattern.test(value)) return false;
+  const parsed = new Date(value + 'T12:00:00Z');
+  return Number.isFinite(+parsed) && parsed.toISOString().slice(0, 10) === value;
+};
 const safeKey = key => key && !Object.hasOwn(Object.prototype, key) && key !== 'prototype';
 const bookTitle = title => str(title) && title.trim() === title && title.length <= 300 &&
   !/[\p{Cc}\p{Cf}]/u.test(title) && safeKey(title);
@@ -112,29 +116,52 @@ export function importReadingHistory(state, history) {
 export function createStore(storage) {
   let current = emptyState();
   let warning = '';
+  let unreadable;
+  let persisted;
   try {
-    const existing = storage.getItem(storageKey);
-    const previous = !existing && storage.getItem(legacyKey);
-    if (existing) current = decode(JSON.parse(existing));
-    if (previous) {
+    persisted = storage.getItem(storageKey);
+    const previous = persisted == null ? storage.getItem(legacyKey) : null;
+    if (persisted != null) {
+      unreadable = persisted;
+      current = decode(JSON.parse(persisted));
+    } else if (previous) {
+      unreadable = previous;
       current = migrate(JSON.parse(previous));
-      storage.setItem(storageKey, JSON.stringify(current));
     }
+    unreadable = undefined;
   } catch {
-    warning = 'O navegador não pôde carregar ou migrar os dados. Confira o backup antes de gravar.';
+    warning = 'O navegador não pôde carregar os dados. Confira a recuperação em Ajustes.';
   }
+
+  function persist(next) {
+    try {
+      const payload = JSON.stringify(next);
+      storage.setItem(storageKey, payload);
+      persisted = payload;
+      warning = '';
+      unreadable = undefined;
+    } catch {
+      warning = 'Alterações apenas nesta sessão. Exporte o backup antes de fechar.';
+    }
+  }
+  if (persisted == null && current.legacy) persist(current);
   return {
     get state() { return current; },
     get warning() { return warning; },
+    get unreadable() { return unreadable; },
     commit(update) {
-      const next = typeof update === 'function' ? structuredClone(current) : decode(update);
+      if (unreadable !== undefined && typeof update === 'function') {
+        throw new Error('Dados locais ilegíveis. Exporte o registro original ou restaure um backup em Ajustes.');
+      }
+      let latest = persisted;
+      try { latest = storage.getItem(storageKey); } catch { /* The session still supports export. */ }
+      if (latest !== persisted && typeof update === 'function') {
+        throw new Error('Os dados mudaram em outra aba. Exporte esta sessão se necessário e recarregue antes de continuar.');
+      }
+      const next = typeof update === 'function' ? structuredClone(current) : structuredClone(decode(update));
       if (typeof update === 'function') update(next);
       decode(next);
-      try {
-        storage.setItem(storageKey, JSON.stringify(next));
-      } catch {
-        warning = 'O navegador não conseguiu gravar. Exporte o backup antes de fechar.';
-      }
+      persist(next);
       current = next;
       return next;
     }
@@ -165,6 +192,7 @@ export function recoveryFor(state, day) {
   const eligible = season.find(entry => entry.date === day);
   if (!eligible || eligible.rest || state.minutes < 20) return null;
   return season.filter(entry => entry.date < day && entry.date >= dateAfter(day, -7) && entry.primary)
-    .reverse().map(entry => ({id: entry.primary, date: entry.date, key: slotKey(entry.date, entry.primary)}))
+    .reverse().flatMap(entry => [entry.primary, entry.companion].filter(Boolean)
+      .map(id => ({id, date: entry.date, key: slotKey(entry.date, id)})))
     .find(entry => statusOf(state, entry.key) === 'Adiada') ?? null;
 }

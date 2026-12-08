@@ -10,7 +10,7 @@ python -m http.server 3000
 
 Abra `http://localhost:3000/`. As identidades experimentais são acessíveis por `?tema=estudio`, `?tema=papel` e `?tema=pulso`. Elas abrangem a aplicação inteira. A URL sem parâmetro usa a aparência provisória.
 
-A primeira visita precisa de rede. Depois de o service worker instalar a aplicação, o núcleo e os conteúdos editoriais locais ficam disponíveis offline. Sites externos e os cinco PDFs originais são carregados sob demanda. A05 tem 19 MB. Os PDFs incluídos são versões editoriais em acesso aberto, com atribuição nos guias e nos próprios arquivos.
+A primeira visita precisa de rede. Depois de o service worker instalar a aplicação, o núcleo e os conteúdos editoriais locais ficam disponíveis offline. O índice, a lista de Escuta e o banco do simulado são preparados no primeiro cache. Textos editoriais são armazenados após a primeira leitura online. Mídias grandes e os seis PDFs originais são carregados sob demanda. Os PDFs incluídos são versões editoriais em acesso aberto, com atribuição nos guias e nos próprios arquivos.
 
 ## Dados
 
@@ -26,7 +26,10 @@ A chave anterior `p27deck03` é migrada na mesma origem. Ajustes permite restaur
 - [Matriz do CPOR](docs/matriz-cpor.md)
 - [Fontes e licenças das publicações](docs/publicacoes.md)
 - [Curadoria de escuta, cultura e cinema](docs/curadoria.md)
-- [Relatório de validação](docs/testes.md)
+- [Relatório histórico de validação](docs/testes.md)
+- [Auditoria, matriz e roteiro físico da candidata estável](docs/estabilidade.md)
+- [Diagnóstico do Cloudflare Access](docs/acesso-cloudflare.md)
+- [Interface editorial para a biblioteca](docs/interface-biblioteca.md)
 
 ## Testes
 

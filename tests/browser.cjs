@@ -1,7 +1,8 @@
+const {interruptibleOrigin} = require('./browser-origin.cjs');
 const assert = require('node:assert/strict');
 const { chromium, webkit, devices } = require('playwright');
 
-const base = process.env.CENTRAL_URL ?? 'http://localhost:3000/';
+let base = process.env.CENTRAL_URL ?? 'http://localhost:3000/';
 const executablePath = process.env.CENTRAL_CHROMIUM;
 const webkitRequested = process.env.CENTRAL_BROWSER === 'webkit';
 const contextOptions = webkitRequested ? devices['iPhone 13'] : {};
@@ -14,7 +15,12 @@ async function visit(page, path) {
 async function main() {
   const engine = webkitRequested ? webkit : chromium;
   const browser = await engine.launch(!webkitRequested && executablePath ? {executablePath, args:['--no-sandbox']} : {});
+  let network;
   try {
+    if (webkitRequested) {
+      network = await interruptibleOrigin(base);
+      base = network.url;
+    }
     for (const [theme, width] of [['estudio',320],['papel',390],['pulso',1280]]) {
       const context = await browser.newContext({...contextOptions, viewport:{width,height:850}, reducedMotion:'reduce'});
       const page = await context.newPage();
@@ -125,13 +131,17 @@ async function main() {
       await Promise.race([navigator.serviceWorker.ready, new Promise((_,reject) => setTimeout(() => reject(Error('Sem worker ativo')),10000))]);
     });
     await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-    await context.setOffline(true);
+    if (network) network.disconnect();
+    else await context.setOffline(true);
     await visit(page, '?tema=papel#/item/B01');
     assert.match(await page.locator('h1').innerText(),/Bíblia/);
     await visit(page, '#/diary');
     assert.equal(await page.getByRole('link',{name:'Rascunho local'}).count(),1);
     console.log('Diagnóstico, correção de crase, simulado, agenda, diário, Bíblia, estante, backup e offline');
     await context.close();
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+    await network?.close();
+  }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

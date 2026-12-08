@@ -1,4 +1,4 @@
-const cacheName = 'central-editorial-v4';
+const cacheName = 'central-editorial-v5';
 const core = [
   './index.html', './icon.svg', './icon-192.png', './icon-512.png',
   './manifest.webmanifest', './src/style.css', './src/app.mjs', './src/dom.mjs',
@@ -6,7 +6,7 @@ const core = [
   './src/personal.mjs', './src/editorial.mjs', './data/season.mjs', './data/catalog.mjs',
   './data/dossiers.mjs', './data/publications.mjs', './data/english.mjs', './data/cpor.mjs',
   './data/legacy.mjs', './data/experiences.mjs', './data/bible.mjs',
-  './editorial/index.json'
+  './editorial/index.json', './editorial/resources.json', './editorial/exam.json'
 ];
 const scope = new URL(self.registration.scope);
 const urls = new Set(core.map(path => new URL(path, scope).pathname));
@@ -56,7 +56,7 @@ self.addEventListener('fetch', event => {
       if (response.ok && isEditorial && validType && (!response.redirected || pinned)) {
         await cache.put(key, response.clone()).catch(() => {});
       }
-      return saved && !response.ok ? saved : response;
+      return saved && isShell && response.status >= 500 ? saved : response;
     } catch (error) {
       if (saved) return saved;
       throw error;

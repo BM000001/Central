@@ -79,3 +79,32 @@ test('falha de armazenamento ainda deixa exportar a sessão em memória', () => 
   assert.equal(store.state.minutes, 40);
   assert.match(store.warning, /backup/);
 });
+
+test('preserva armazenamento ilegível até restauração explícita', () => {
+  let value = '{"version":';
+  const store = createStore({getItem:key => key === storageKey ? value : null, setItem:(_, next) => {value = next;}});
+  assert.equal(store.unreadable, value);
+  assert.throws(() => store.commit(state => {state.minutes = 90;}), /ilegíveis/);
+  assert.equal(value, '{"version":');
+  store.commit({...emptyState(), minutes:45});
+  assert.equal(decode(JSON.parse(value)).minutes, 45);
+  assert.equal(store.unreadable, undefined);
+});
+
+test('uma aba desatualizada não sobrescreve o outro registro', () => {
+  const data = new Map();
+  const storage = {getItem:key => data.get(key), setItem:(key, value) => data.set(key, value)};
+  const first = createStore(storage);
+  const second = createStore(storage);
+  first.commit(state => {state.draft.body = 'Rascunho';});
+  assert.throws(() => second.commit(state => {state.minutes = 80;}), /outra aba/);
+  assert.equal(createStore(storage).state.draft.body, 'Rascunho');
+});
+
+test('recupera um complemento adiado sem abrir os descansos', () => {
+  const state = emptyState();
+  const key = slotKey('2026-12-07', 'E01.1');
+  setActivity(state, key, 'Adiada', '2026-12-07');
+  assert.equal(recoveryFor(state, '2026-12-08').key, key);
+  assert.equal(recoveryFor(state, '2026-12-12'), null);
+});

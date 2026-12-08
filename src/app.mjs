@@ -5,19 +5,26 @@ import {english, cpor, englishReview} from './learning.mjs';
 import {contentPage, extras} from './content.mjs';
 import {bible, library, diary, settings, recordPage} from './personal.mjs';
 import {explore, editorialItem, editorialGuide, editorialReview, editorialExam, listening} from './editorial.mjs';
-import {localDate} from '../data/season.mjs';
+import {localDate, season} from '../data/season.mjs';
 
 const main = document.querySelector('main');
 const output = document.querySelector('#status');
 const themes = {estudio:'Estúdio', papel:'Papel', pulso:'Pulso'};
-const theme = new URL(location.href).searchParams.get('tema');
-if (Object.hasOwn(themes, theme)) {
-  document.documentElement.dataset.theme = theme;
-  document.getElementById('theme-name').textContent = themes[theme] + ' · PROPOSTA';
-}
+let theme = new URL(location.href).searchParams.get('tema');
+const appearances = ['claro', 'escuro'];
+if (Object.hasOwn(themes, theme)) document.documentElement.dataset.theme = theme;
 let storage;
 try { storage = localStorage; } catch { storage = {getItem(){throw Error();}, setItem(){throw Error();}}; }
 const store = createStore(storage);
+const preferred = matchMedia('(prefers-color-scheme: dark)');
+function applyAppearance() {
+  const saved = store.state.notebook['preferences/appearance'];
+  const appearance = appearances.includes(theme) ? theme : appearances.includes(saved) ? saved : preferred.matches ? 'escuro' : 'claro';
+  document.documentElement.dataset.appearance = appearance;
+  document.querySelector('meta[name=theme-color]').content = appearance === 'escuro' ? '#172635' : '#f7f0e3';
+}
+preferred.addEventListener('change', applyAppearance);
+applyAppearance();
 const deck = [
   ['▷', 'Hoje', 'today'], ['◇', 'Explorar', 'explorar'], ['♫', 'Escuta ativa', 'escuta'],
   ['↗', 'Progresso', 'progress']
@@ -31,10 +38,25 @@ const ctx = {
   get today() { return localDate(); },
   title,
   render,
+  setAppearance(value) {
+    const url = new URL(location.href);
+    url.searchParams.delete('tema');
+    if (ctx.save(state => {
+      state.notebook['preferences/appearance'] = value;
+    }, 'Aparência atualizada.', false)) {
+      history.replaceState(history.state, '', url);
+      theme = null;
+      applyAppearance();
+      // An explicit comparison URL remains authoritative until the preference is chosen.
+      document.documentElement.dataset.theme = 'neutral';
+      render();
+    }
+  },
   feedback(message) { output.textContent = message; },
   save(update, message = '', refresh = true) {
     try { store.commit(update); }
     catch (error) { ctx.feedback(error.message); return false; }
+    applyAppearance();
     if (refresh) render();
     ctx.feedback(store.warning || message);
     return true;
@@ -47,29 +69,59 @@ const ctx = {
 };
 
 function home() {
-  return [el('div', {class:'deck-shell'},
-    title('Mesa de comandos', 'Temporada 01 · Dezembro e janeiro'),
+  return [el('section', {class:'ed-cover'},
+    el('div', {class:'ed-cover-copy'}, title('Sua temporada de estudos', 'Dezembro e janeiro'),
+      text('Siga o plano do dia ou escolha o que vai ler, praticar e ouvir.')),
+    el('figure', {class:'ed-cover-art'}, el('img', {
+      src:'./editorial/files/complementos/assets/H01-Frans-Post.jpg',
+      alt:'Paisagem do Brasil colonial pintada por Frans Post'
+    }), el('figcaption', {}, 'Frans Post · Referência do acervo de História'))),
     el('nav', {class:'deck', 'aria-label':'Comandos da Central'}, deck.map(([mark, label, route]) =>
       el('a', {href:'#/' + route, class:'key' + (route === 'today' ? ' key-primary' : '')},
-        el('span', {class:'key-symbol', 'aria-hidden':'true'}, mark), el('span', {}, label))))),
-    el('nav', {class:'preview-rail', 'aria-label':'Trocar identidade de prévia'},
-      Object.entries(themes).map(([name, label]) => el('a', {href:'?tema=' + name + '#/', 'aria-current':theme === name ? 'page' : null}, label)))
+        el('span', {class:'key-symbol', 'aria-hidden':'true'}, mark), el('span', {}, label))))
   ];
 }
 
 function progress() {
-  const attempts = Object.values(ctx.state.attempts);
-  const first = attempts.filter(item => item.history[0]?.correct).length;
+  const attempts = Object.entries(ctx.state.attempts).filter(([, item]) => item.history.length);
+  const first = attempts.filter(([, item]) => item.history[0].correct).length;
   const studied = Object.keys(ctx.state.notebook).filter(key => key.startsWith('editorial/studied/')).length;
-  const due = attempts.filter(item => item.due && item.due <= ctx.today).length;
+  const due = attempts.filter(([, item]) => item.due && item.due <= ctx.today).length;
+  const mediaCompleted = Object.keys(ctx.state.notebook).filter(key => key.startsWith('editorial/media/completed/')).length;
   const points = Object.values(ctx.state.ledger).reduce((total, xp) => total + xp, 0);
-  const completed = Object.values(ctx.state.activity).filter(entry => ['Concluída','Revisada'].includes(entry.status)).length;
-  return [title('Progresso'),
-    card(el('h2', {}, 'Participação'), text(completed === 1 ? '1 atividade concluída ou revisada.' : completed + ' atividades concluídas ou revisadas.'), text(studied + ' estudos no acervo.')),
-    card(el('h2', {}, 'Prática e revisão'), text(first + ' primeiras tentativas registradas como corretas em ' + attempts.length + ' itens praticados.'),
-      text(due + ' questões com revisão disponível.'),
-      nav('Revisar Inglês', 'revisao/ingles'), ' · ', nav('Revisar CPOR', 'revisao')),
-    card(el('h2', {}, 'Evidências'), text(points + ' XP de participação.')),
+  const completed = Object.entries(ctx.state.activity).filter(([, entry]) => ['Concluída','Revisada'].includes(entry.status));
+  const areas = [
+    ['CPOR', attempts.filter(([key]) => /^(editorial\/cpor:|CPOR\/)/i.test(key))],
+    ['Inglês', attempts.filter(([key]) => /^(editorial\/ingles:|EN\/)/i.test(key))]
+  ];
+  const timeline = season.map(({date}) => ({date, count:attempts.reduce((n, [, item]) =>
+    n + item.history.filter(event => event.date === date).length, 0)})).filter(day => day.count);
+  const peak = Math.max(1, ...timeline.map(day => day.count));
+  const captions = value => value.split('-').reverse().slice(0, 2).join('/');
+  return [title('Progresso', 'Sua temporada'),
+    el('section', {class:'ed-stat-strip', 'aria-label':'Resumo do progresso'},
+      card(el('h2', {}, 'Atividades'), el('strong', {}, completed.length), text(completed.length === 1
+        ? '1 atividade concluída ou revisada.' : completed.length + ' atividades concluídas ou revisadas.')),
+      card(el('h2', {}, 'Estudos'), el('strong', {}, studied), text('Registros no acervo')),
+      card(el('h2', {}, 'Revisões'), el('strong', {}, due), text('Questões disponíveis'))),
+    el('section', {class:'ed-progress-panel'}, el('h2', {}, 'Desempenho por área'),
+      text(first + ' primeiras tentativas registradas como corretas em ' + attempts.length + ' itens praticados.'),
+      areas.map(([name, records]) => {
+        const hits = records.filter(([, item]) => item.history[0].correct).length;
+        return el('div', {class:'ed-meter-row'}, el('h3', {}, name),
+          records.length ? [el('meter', {min:0,max:records.length,value:hits,'aria-label':name + ' · primeiras tentativas corretas'}),
+            text(hits + ' de ' + records.length, 'muted')] : text('Nenhuma tentativa nesta área.', 'muted'));
+      }), el('div', {class:'actions'}, nav('Revisar Inglês', 'revisao/ingles'), nav('Revisar CPOR', 'revisao'), nav('Simulado autoral','simulado'))),
+    el('section', {class:'ed-progress-panel'}, el('h2', {}, 'Prática ao longo da temporada'),
+      timeline.length ? el('ol', {class:'ed-timeline'}, timeline.map(({date,count}) => el('li', {},
+        el('time', {datetime:date}, captions(date)),
+        el('meter', {min:0,max:peak,value:count,'aria-label':count + ' tentativas em ' + captions(date)}), String(count))))
+        : text('As respostas registradas nas datas da temporada aparecem aqui.')),
+    el('section', {class:'ed-progress-panel'}, el('h2', {}, 'Histórico de atividades'), text(points + ' XP de participação.'),
+      text(mediaCompleted === 1 ? '1 conclusão na Escuta.' : mediaCompleted + ' conclusões na Escuta.'),
+      completed.length ? el('ol', {class:'shelf'}, completed.sort((a,b) => b[1].changed.localeCompare(a[1].changed))
+        .slice(0, 12).map(([key, entry]) => el('li', {}, nav('Plano de ' + captions(key.split('/')[0]), 'today/' + key.split('/')[0]), text(entry.status, 'muted'))))
+        : text('Nenhuma atividade concluída ou revisada.')),
     ctx.state.legacy && card(el('h2', {}, 'Registros anteriores'), text('Os registros da versão 0.4 foram preservados no backup da Central.'))];
 }
 
@@ -113,7 +165,7 @@ function render(moveFocus = false) {
     ? [...main.querySelectorAll('details[open][data-section]')].map(node => node.dataset.section)
     : [];
   const view = route(parts);
-  main.replaceChildren(...view.flat(Infinity).filter(Boolean));
+  main.replaceChildren(...[view].flat(Infinity).filter(Boolean));
   main.dataset.route = location.hash || '#/';
   main.dataset.screen = parts[0] || 'home';
   document.title = (main.querySelector('h1')?.textContent ?? 'Central') + ' · Projeto 2027';

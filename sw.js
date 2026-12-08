@@ -1,4 +1,4 @@
-const cacheName = 'central-editorial-v5';
+const cacheName = 'central-editorial-v6';
 const core = [
   './index.html', './icon.svg', './icon-192.png', './icon-512.png',
   './manifest.webmanifest', './src/style.css', './src/app.mjs', './src/dom.mjs',
@@ -6,7 +6,15 @@ const core = [
   './src/personal.mjs', './src/editorial.mjs', './data/season.mjs', './data/catalog.mjs',
   './data/dossiers.mjs', './data/publications.mjs', './data/english.mjs', './data/cpor.mjs',
   './data/legacy.mjs', './data/experiences.mjs', './data/bible.mjs',
-  './editorial/index.json', './editorial/resources.json', './editorial/exam.json'
+  './editorial/index.json', './editorial/resources.json', './editorial/exam.json',
+  './editorial/files/base/07/assets/M07-cortes.svg',
+  './editorial/files/base/02/assets/E01-introducao.svg',
+  './editorial/files/base/03/assets/A05-bioimpressao.svg',
+  './editorial/files/base/07/assets/B07-manchester.jpg',
+  './editorial/files/base/07/assets/F02-teclado.svg',
+  './editorial/files/complementos/assets/H01-Frans-Post.jpg',
+  './editorial/prototype/conjuntos.webp', './editorial/prototype/ingles-londres.webp',
+  './editorial/prototype/gravura.webp'
 ];
 const scope = new URL(self.registration.scope);
 const urls = new Set(core.map(path => new URL(path, scope).pathname));

@@ -8,7 +8,7 @@ Prévia modular da primeira temporada, de 04/12/2026 a 31/01/2027. O aplicativo 
 python -m http.server 3000
 ```
 
-Abra `http://localhost:3000/`. As identidades experimentais são acessíveis por `?tema=estudio`, `?tema=papel` e `?tema=pulso`. Elas abrangem a aplicação inteira. A URL sem parâmetro usa a aparência provisória.
+Abra `http://localhost:3000/`. Os protótipos são acessíveis por `?tema=claro` e `?tema=escuro`. A URL sem parâmetro respeita a preferência em Ajustes e, na ausência dela, o tema do sistema.
 
 A primeira visita precisa de rede. Depois de o service worker instalar a aplicação, o núcleo e os conteúdos editoriais locais ficam disponíveis offline. O índice, a lista de Escuta e o banco do simulado são preparados no primeiro cache. Textos editoriais são armazenados após a primeira leitura online. Mídias grandes e os seis PDFs originais são carregados sob demanda. Os PDFs incluídos são versões editoriais em acesso aberto, com atribuição nos guias e nos próprios arquivos.
 
@@ -30,6 +30,7 @@ A chave anterior `p27deck03` é migrada na mesma origem. Ajustes permite restaur
 - [Auditoria, matriz e roteiro físico da candidata estável](docs/estabilidade.md)
 - [Diagnóstico do Cloudflare Access](docs/acesso-cloudflare.md)
 - [Interface editorial para a biblioteca](docs/interface-biblioteca.md)
+- [Protótipos, comparação e roteiro de homologação visual](docs/operacao-visual.md)
 
 ## Testes
 

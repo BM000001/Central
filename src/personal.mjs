@@ -246,7 +246,10 @@ export function settings(ctx) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
   return [ctx.title('Ajustes', 'Tempo disponível e dados locais'),
-    card(form('Guardar disponibilidade', ({minutes}) => ctx.save(state => { state.minutes = Number(minutes); }, 'Disponibilidade atualizada.'),
+    card(el('h2', {}, 'Aparência'), form('Aplicar aparência', ({appearance}) => ctx.setAppearance(appearance.toLowerCase()),
+      select('Tema', 'appearance', ['Sistema', 'Claro', 'Escuro'],
+        ({claro:'Claro', escuro:'Escuro'})[ctx.state.notebook['preferences/appearance']] || 'Sistema'))),
+    card(el('h2', {}, 'Planejamento'), form('Guardar disponibilidade', ({minutes}) => ctx.save(state => { state.minutes = Number(minutes); }, 'Disponibilidade atualizada.'),
       field('Minutos disponíveis em dia útil', 'minutes', ctx.state.minutes, {type:'number',min:0,max:720,required:''}))),
     card(el('h2', {}, 'Backup e histórico'),
       text('Diário, finanças e progresso ficam no navegador. A prévia e a versão publicada têm armazenamentos independentes. Guarde o arquivo exportado em local privado.'),
@@ -260,8 +263,6 @@ export function settings(ctx) {
       }}))),
     card(el('h2', {}, 'Registros pessoais'), el('div', {class:'actions'},
       [['Diário','diary'],['Estante','library'],['Bíblia','bible'],['Faculdade','studies'],['Saúde','health'],
-        ['Finanças','finance'],['Atividades próprias','extras']].map(([label, route]) => nav(label, route)))),
-    card(el('h2', {}, 'Experimente os três estilos'), ['estudio', 'papel', 'pulso'].map((theme, i) =>
-      el('p', {}, el('a', {href:'?tema='+theme+'#/'}, ['Estúdio','Papel','Pulso'][i]))))
+        ['Finanças','finance'],['Atividades próprias','extras']].map(([label, route]) => nav(label, route))))
   ];
 }

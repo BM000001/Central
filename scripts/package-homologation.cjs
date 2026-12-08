@@ -7,16 +7,26 @@ const project = path.resolve(__dirname, '..');
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd:project,encoding:'utf8'}).trim();
 const tracked = execFileSync('git', ['ls-tree', '-r', '--name-only', revision], {cwd:project,encoding:'utf8'}).trim().split('\n');
 const shell = /^(?:index\.html|manifest\.webmanifest|sw\.js|icon(?:-192|-512)?\.(?:svg|png)|src\/[a-z-]+\.(?:mjs|css)|data\/[a-z-]+\.mjs|editorial\/(?:index|resources|exam)\.json|editorial\/files\/recursos\/[\w-]+\.html)$/;
+const prototypeAssets = new Set([
+  'editorial/files/base/07/assets/M07-cortes.svg',
+  'editorial/files/base/02/assets/E01-introducao.svg',
+  'editorial/files/base/03/assets/A05-bioimpressao.svg',
+  'editorial/files/base/07/assets/B07-manchester.jpg',
+  'editorial/files/base/07/assets/F02-teclado.svg',
+  'editorial/files/complementos/assets/H01-Frans-Post.jpg',
+  'editorial/prototype/conjuntos.webp', 'editorial/prototype/ingles-londres.webp',
+  'editorial/prototype/gravura.webp'
+]);
 const types = {
   '.mjs':'text/javascript; charset=utf-8','.js':'text/javascript; charset=utf-8',
   '.html':'text/html; charset=utf-8','.json':'application/json; charset=utf-8',
   '.css':'text/css; charset=utf-8','.webmanifest':'application/manifest+json; charset=utf-8',
-  '.svg':'image/svg+xml','.png':'image/png'
+  '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.webp':'image/webp'
 };
 const embedded = {};
 const redirected = [];
 for (const file of tracked) {
-  if (shell.test(file)) {
+  if (shell.test(file) || prototypeAssets.has(file)) {
     const bytes = fs.readFileSync(path.join(project, file));
     embedded['/' + file] = [types[path.extname(file)], gzipSync(bytes, {level:9}).toString('base64')];
   } else if (file.startsWith('editorial/')) {

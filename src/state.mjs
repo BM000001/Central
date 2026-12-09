@@ -13,6 +13,7 @@ const transitions = {
 };
 const points = {micro: 10, session: 20, assessment: 50, mission: 100};
 const delays = [1, 3, 7, 14];
+const assessments = ['objective', 'self'];
 
 export function emptyState() {
   return {
@@ -56,7 +57,8 @@ export function decode(input) {
       !map(input.activity, item => object(item) && activityStatuses.includes(item.status) && date(item.changed) &&
         (item.replacement === undefined || str(item.replacement))) ||
       !map(input.attempts, item => object(item) && Array.isArray(item.history) && item.history.every(event =>
-        object(event) && date(event.date) && typeof event.correct === 'boolean') &&
+        object(event) && date(event.date) && typeof event.correct === 'boolean' &&
+        (event.assessment === undefined || assessments.includes(event.assessment))) &&
         (item.due === null || date(item.due)) && Number.isInteger(item.streak) && item.streak >= 0) ||
       !map(input.ledger, value => Object.values(points).includes(value)) ||
       !map(input.notebook, str) || !map(input.records, rows => Array.isArray(rows) && rows.every(record)) ||
@@ -176,11 +178,17 @@ export function setActivity(state, key, next, today = localDate()) {
   state.activity[key] = {...state.activity[key], status: next, changed: today};
 }
 
-export function submitAttempt(state, id, correct, on = localDate()) {
+export function submitAttempt(state, id, correct, on = localDate(), assessment) {
+  if (!str(id) || !keyPattern.test(id) || !safeKey(id) || typeof correct !== 'boolean' || !date(on) ||
+      (assessment !== undefined && !assessments.includes(assessment))) {
+    throw new Error('Tentativa inválida.');
+  }
   const old = state.attempts[id] ?? {history: [], streak: 0, due: null};
   const streak = correct ? old.streak + 1 : 0;
   const interval = delays[Math.min(Math.max(streak - 1, 0), delays.length - 1)];
-  state.attempts[id] = {history: [...old.history, {date: on, correct}], streak, due: dateAfter(on, interval)};
+  const event = {date:on, correct};
+  if (assessment) event.assessment = assessment;
+  state.attempts[id] = {history:[...old.history, event], streak, due:dateAfter(on, interval)};
 }
 
 export function grantXP(state, id, kind) {

@@ -1,33 +1,17 @@
-import {el, text, card, button, nav, outbound, form, field, normal} from './dom.mjs';
+import {el, text, card, button, nav, outbound, form, field} from './dom.mjs';
 import {localDate} from '../data/season.mjs';
 import {topics} from '../data/cpor.mjs';
 import {guided, speakingExample, units} from '../data/english.mjs';
 import {diagnostic} from '../data/legacy.mjs';
 import {submitAttempt} from './state.mjs';
+import {matchesAnswer, renderExercise} from './learning-exercises.mjs';
 import {note, practiceEvidence} from './personal.mjs';
 import {catalogueById} from '../data/catalog.mjs';
 
-const matches = (given, answer, strict = false) => {
-  const normalize = strict ? value => value.normalize('NFC').trim().toLocaleLowerCase('pt-BR') : normal;
-  const candidate = normalize(given);
-  const expected = normalize(answer);
-  const strip = value => value.replace(/^(a|o|as|os)\s+/, '').replace(/[.!?]$/, '');
-  if (strip(candidate) === strip(expected)) return true;
-  const parse = value => {
-    const match = value.match(/^(-?\d+)(?:\s*\/\s*([1-9]\d*))$/);
-    return match ? Number(match[1]) / Number(match[2]) : /^-?\d+(?:[.,]\d+)?$/.test(value) ? Number(value.replace(',', '.')) : NaN;
-  };
-  return Number.isFinite(parse(candidate)) && parse(candidate) === parse(expected);
-};
-function answerField(ctx, {id, prompt, answer, hint, strict = false, recordAttempt = true}, i) {
-  const output = el('p', {class:'feedback', tabindex:'-1', role:'status'});
-  return card(el('h3', {}, 'Questão ' + (i + 1)), text(prompt),
-    form('Verificar', ({response}) => {
-      const correct = matches(response, answer, strict);
-      if (recordAttempt) ctx.save(state => submitAttempt(state, id, correct), '', false);
-      output.textContent = correct ? 'Correto. ' + (hint ?? '') : 'Resposta esperada: ' + answer + '. ' + (hint ?? '');
-      output.focus();
-    }, field('Sua resposta', 'response', '', {required:''})), output);
+function answerField(ctx, {id, prompt, answer, hint, strict = false}, index) {
+  const exercise = renderExercise(ctx, {type:'short', prompt, answers:[answer], feedback:hint, strict}, id);
+  exercise.prepend(text('Questão ' + (index + 1), 'muted'));
+  return exercise;
 }
 
 function playEnglish(ctx, value) {
@@ -42,39 +26,19 @@ function playEnglish(ctx, value) {
   window.speechSynthesis.speak(utterance);
 }
 
-function orderExercise(activity) {
-  const {words, why} = activity;
-  const remaining = words.map((word, index) => ({word, index})).reverse();
-  const selected = [];
-  const keys = el('div', {class:'actions'});
-  const output = el('p', {tabindex:'-1', role:'status', class:'feedback'}, 'Escolha as palavras na ordem da frase.');
-  function redraw() {
-    keys.replaceChildren(...remaining.map(entry => button(entry.word, () => {
-      selected.push(entry.word);
-      remaining.splice(remaining.indexOf(entry), 1);
-      redraw();
-      output.textContent = selected.join(' ') + (remaining.length ? '' :
-        selected.join(' ') === words.join(' ') ? ' · Ordem correta. ' + why : ' · Compare com ' + words.join(' ') + ' ' + why);
-      output.focus();
-    })));
-  }
-  redraw();
-  return card(el('h3', {}, 'Organizar palavras'), keys, output);
-}
-
 function guidedActivity(ctx, activity) {
-  if (activity.kind === 'order') return orderExercise(activity);
-  const output = el('p', {tabindex:'-1', role:'status', class:'feedback'});
-  const itemTitle = {meaning:'Relacionar sentido e expressão', dialogue:'Interpretar o diálogo', audio:'Identificar o detalhe ouvido'}[activity.kind];
-  return card(el('h3', {}, itemTitle),
+  const itemTitle = {order:'Organizar palavras', meaning:'Relacionar sentido e expressão',
+    dialogue:'Interpretar o diálogo', audio:'Identificar o detalhe ouvido'}[activity.kind];
+  const exercise = activity.kind === 'order'
+    ? {type:'ordering', prompt:'Escolha as palavras na ordem da frase.', items:activity.words, feedback:activity.why}
+    : {type:'choice', prompt:activity.cue, options:activity.choices, answerIndex:activity.answer, feedback:activity.why};
+  return [
+    el('h3', {}, itemTitle),
     activity.kind === 'audio' && button('Ouvir o diálogo do dispositivo', () => playEnglish(ctx, activity.lines.join(' '))),
-    activity.kind === 'audio' && el('details', {}, el('summary', {}, 'Ler transcrição'), text(activity.lines.join(' '))),
+    activity.kind === 'audio' && el('section', {class:'lesson-transcript'}, el('h4', {}, 'Transcrição'), text(activity.lines.join(' '))),
     activity.kind === 'dialogue' && el('blockquote', {lang:'en'}, activity.lines.map(line => text(line))),
-    text(activity.cue), el('div', {class:'answer-list'}, activity.choices.map((choice, i) =>
-      button(choice, () => {
-        output.textContent = (i === activity.answer ? 'Correto. ' : 'Tente outra vez. ') + activity.why;
-        output.focus();
-      }))), output);
+    renderExercise(ctx, exercise)
+  ];
 }
 
 export function english(ctx, lesson) {
@@ -95,7 +59,7 @@ export function english(ctx, lesson) {
   const speech = button('Ouvir exemplo do dispositivo', () => playEnglish(ctx, model));
   const read = card(el('h2', {}, '1 · Entender e pronunciar'), text(theory),
     el('blockquote', {lang:'en'}, model), speech, text(guide.pronunciation),
-    el('details', {}, el('summary', {}, 'Vocabulário em contexto'), el('dl', {},
+    el('section', {class:'lesson-vocabulary'}, el('h3', {}, 'Vocabulário em contexto'), el('dl', {},
       guide.words.map(([word, explanation]) => [el('dt', {lang:'en'}, word), el('dd', {}, explanation)]))));
   const practise = card(el('h2', {}, '2 · Praticar com apoio'), guidedActivity(ctx, guide.activities[index]));
   const listen = card(el('h2', {}, '3 · Escutar em contexto'), text(unit.listeningTask),
@@ -103,7 +67,7 @@ export function english(ctx, lesson) {
   const speak = card(el('h2', {}, '4 · Falar e escrever'), text(application),
     text('Fale sua resposta primeiro. Depois escreva e confira se a construção da frase segue o exemplo.'),
     id === 'E01' && outbound('British Council · Conhecer outras pessoas', speakingExample),
-    el('details', {}, el('summary', {}, 'Instrução opcional para conversar por voz'),
+    el('section', {class:'lesson-resource'}, el('h3', {}, 'Instrução opcional para conversar por voz'),
       el('textarea', {'aria-label':'Instrução para ChatGPT', readonly:'', value:conversation}),
       button('Copiar instrução', async () => {
         try {
@@ -135,16 +99,14 @@ const strictAnswer = topic => ['P06', 'P07'].includes(topic.id);
 const taughtKey = topic => cporPracticeKey(topic) + '/learned';
 const availableTopics = ctx => topics.filter(topic => ctx.state.notebook[taughtKey(topic)]);
 function choiceCard(ctx, question, key, index, total, next) {
-  const result = el('p', {class:'feedback', tabindex:'-1', role:'status'});
-  const order = [1, 2, 0].map((_, i) => (i + index) % 3);
-  return card(text('Questão ' + (index + 1) + ' de ' + total, 'muted'),
-    el('h2', {}, question.ask), el('div', {class:'answer-list'}, order.map(n =>
-      button(question.options[n], event => {
-        ctx.save(state => submitAttempt(state, key, n === 0), '', false);
-        for (const answer of event.currentTarget.parentNode.children) answer.disabled = true;
-        result.textContent = (n === 0 ? 'Correto. ' : 'Resposta esperada: ' + question.options[0] + '. ') + question.why;
-        result.focus();
-      }))), result, next);
+  const order = question.options.map((_, i) => (i + index) % question.options.length);
+  const exercise = renderExercise(ctx, {
+    type:'choice', prompt:question.ask, options:order.map(n => question.options[n]),
+    answerIndex:order.indexOf(0), feedback:question.why, heading:'h2'
+  }, key);
+  exercise.prepend(text('Questão ' + (index + 1) + ' de ' + total, 'muted'));
+  exercise.append(next);
+  return exercise;
 }
 function cporMatrix(ctx) {
   const areas = [...new Set(topics.map(topic => topic.area))];
@@ -174,7 +136,7 @@ export function cpor(ctx, mode, id) {
           el('thead', {}, el('tr', {}, topic.diagram.columns.map(column => el('th', {scope:'col'}, column)))),
           el('tbody', {}, topic.diagram.rows.map(row => el('tr', {}, row.map(cell => el('td', {}, cell)))))))),
       card(el('h2', {}, 'Exemplo resolvido'), text(topic.example)),
-      topic.sources?.length && el('details', {}, el('summary', {}, 'Fontes de contextualização'),
+      topic.sources?.length && el('section', {class:'lesson-resource'}, el('h2', {}, 'Fontes de contextualização'),
         el('ul', {}, topic.sources.map(([label, url]) => el('li', {}, outbound(label, url))))),
       practice, topic.area === 'Produção textual' && nav('Praticar redação', 'cpor/essay')];
   }
@@ -241,7 +203,7 @@ function simulation(ctx, id, back) {
   const index = Math.max(0, Math.trunc(Number(id)) || 0);
   if (id === 'results' && current?.done) {
     const count = items.filter((topic, i) => current.answers[i] != null &&
-      matches(current.answers[i], topic.simulation[1], strictAnswer(topic))).length;
+      matchesAnswer(current.answers[i], topic.simulation[1], strictAnswer(topic))).length;
     return [heading, back, card(el('h2', {}, 'Resultado da sessão'),
       text(count + ' acertos em ' + answered + ' respostas; ' + (items.length - answered) + ' em branco.'),
       text('Use os tópicos abaixo para decidir o que retomar.')),
@@ -271,7 +233,7 @@ function simulation(ctx, id, back) {
     items.forEach((entry, i) => {
       const response = current.answers[i];
       if (typeof response === 'string') {
-        submitAttempt(state, 'SIM/' + entry.id, matches(response, entry.simulation[1], strictAnswer(entry)));
+        submitAttempt(state, 'SIM/' + entry.id, matchesAnswer(response, entry.simulation[1], strictAnswer(entry)), ctx.today, 'objective');
       }
     });
   };

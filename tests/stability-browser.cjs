@@ -36,12 +36,9 @@ const storageKey = 'central-2027-v1';
 
     await open('today/2026-12-07');
     const priority = card('Diagnóstico inicial CPOR');
-    await priority.getByText('Mais opções',{exact:true}).click();
     await priority.getByRole('button',{name:'Substituir por',exact:false}).click();
     const cards = page.locator('.card').filter({has:page.getByRole('heading',{name:/Inglês · Nome e origem/})});
     assert.equal(await cards.count(), 1);
-    const options = cards.locator('details.ed-session-options');
-    if (await options.getAttribute('open') === null) await options.locator('summary').click();
     await control('Restaurar prioridade').click();
     assert.equal(await cards.count(), 1);
     await cards.getByRole('button',{name:'Iniciar'}).click();
@@ -55,13 +52,17 @@ const storageKey = 'central-2027-v1';
     assert.equal(await control('Substituir por',false).count(), 0);
     await cards.getByRole('button',{name:'Continuar'}).click();
     await page.waitForURL(url => url.hash === '#/acervo/ingles:E01/1');
-    await page.goBack();
-    await cards.getByRole('button',{name:'Concluir'}).click();
+    await page.reload();
+    await page.getByRole('link',{name:'Voltar ao plano',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Concluir atividade no plano',exact:true}).click();
+    await page.waitForURL(url => url.hash === '#/today/2026-12-07');
+    assert.match(await cards.innerText(), /Concluída/);
     await section.getByRole('link',{name:'Progresso'}).click();
     await page.getByText('1 atividade concluída ou revisada.').waitFor();
 
     await open('today/2026-12-08');
-    await page.getByText('Tempo disponível ·', {exact:false}).click();
+    await page.getByRole('link',{name:'Planejar dia',exact:true}).click();
+    await page.waitForURL(url => url.hash === '#/planejamento/2026-12-08');
     await page.getByLabel('Minutos para este dia').fill('180');
     await control('Guardar tempo para esta data').click();
     for (const item of ['A03','A09']) {
@@ -134,12 +135,29 @@ const storageKey = 'central-2027-v1';
       .getByRole('button',{name:'Desmarcar conclusão'}).waitFor();
     await clean.close();
 
-    await open('acervo/artigos:A03');
-    await page.locator('.reading').waitFor();
+    await open('acervo/habilidades:F02');
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller);
+    await control('Guardar mídias locais para uso offline').click();
+    await page.getByText('Mídias locais disponíveis offline.').waitFor();
+    const localMedia = await page.locator('main video[src$=".mp4"], main audio[src$=".wav"]').evaluateAll(nodes =>
+      nodes.map(node => node.getAttribute('src')));
+    assert.equal(new Set(localMedia).size,2,'F02 deve manter o vídeo e o áudio próprios');
+
+    await open('acervo/artigos:A03');
+    await page.locator('.reading').first().waitFor();
     network.disconnect();
     await page.reload();
-    await page.locator('.reading').waitFor();
+    await page.locator('.reading').first().waitFor();
+    await open('acervo/habilidades:F02');
+    const chunks = await page.evaluate(async urls => Promise.all(urls.map(async url => {
+      const response = await fetch(url,{headers:{Range:'bytes=0-31'}});
+      return {status:response.status,range:response.headers.get('content-range'),length:(await response.arrayBuffer()).byteLength};
+    })), [...new Set(localMedia)]);
+    for (const part of chunks) {
+      assert.equal(part.status,206,'mídia offline precisa atender requisição parcial');
+      assert.match(part.range,/^bytes 0-31\/\d+$/);
+      assert.equal(part.length,32);
+    }
     await open('escuta');
     await episode.getByText('Retomar em 12:40').waitFor();
     await episode.getByRole('button',{name:'Desmarcar conclusão'}).waitFor();
@@ -159,7 +177,7 @@ const storageKey = 'central-2027-v1';
     assert.equal(response.status(), 403);
     assert.match(await page.locator('body').innerText(), /Sessão encerrada/);
     console.log(browser.browserType().name(), browser.version(),
-      '· iPhone 13 · Hoje, Progresso, fila, Escuta, simulado, backup em contexto limpo, offline e resposta 403');
+      '· iPhone 13 · Hoje, Progresso, fila, Escuta, simulado, backup em contexto limpo, mídias locais offline (206) e resposta 403');
     await context.close();
   } finally {
     await browser.close();

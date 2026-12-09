@@ -6,7 +6,7 @@ const {gzipSync} = require('node:zlib');
 const project = path.resolve(__dirname, '..');
 const revision = execFileSync('git', ['rev-parse', 'HEAD'], {cwd:project,encoding:'utf8'}).trim();
 const tracked = execFileSync('git', ['ls-tree', '-r', '--name-only', revision], {cwd:project,encoding:'utf8'}).trim().split('\n');
-const shell = /^(?:index\.html|manifest\.webmanifest|sw\.js|icon(?:-192|-512)?\.(?:svg|png)|src\/[a-z-]+\.(?:mjs|css)|data\/[a-z-]+\.mjs|editorial\/(?:index|resources|exam)\.json|editorial\/files\/recursos\/[\w-]+\.html)$/;
+const shell = /^(?:index\.html|manifest\.webmanifest|sw\.js|icon(?:-192|-512)?\.(?:svg|png)|src\/[a-z-]+\.(?:mjs|css)|data\/[a-z-]+\.mjs|editorial\/(?:index|resources|exam|(?:learning|library)\/index)\.json|editorial\/files\/recursos\/[\w-]+\.html)$/;
 const prototypeAssets = new Set([
   'editorial/files/base/07/assets/M07-cortes.svg',
   'editorial/files/base/02/assets/E01-introducao.svg',

@@ -68,7 +68,7 @@ function publication(ctx, entry) {
           .map(([label, value, result]) => el('div', {},
             el('span', {}, label, ' · ', result),
             el('meter', {min:0, max:300, value, 'aria-label':label})))),
-      guide.glossary && el('details', {}, el('summary', {}, 'Glossário'),
+      guide.glossary && el('section', {}, el('h2', {}, 'Glossário'),
         el('dl', {}, guide.glossary.map(([term, meaning]) => [el('dt', {}, term), el('dd', {}, meaning)]))),
       guide.sections.map(([heading, paragraph]) => el('section', {}, el('h3', {}, heading), text(paragraph))),
       guide.activity && el('section', {}, el('h3', {}, 'Atividade opcional'), text(guide.activity))),

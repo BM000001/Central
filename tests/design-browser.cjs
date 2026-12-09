@@ -6,9 +6,10 @@ const {chromium, webkit, devices} = require('playwright');
 const useWebKit = process.env.CENTRAL_BROWSER === 'webkit';
 const origin = process.env.CENTRAL_URL || 'http://127.0.0.1:8151/';
 const output = process.env.CENTRAL_DESIGN_OUTPUT;
-const profile = {...devices['iPhone 13'], locale:'pt-BR', reducedMotion:'reduce'};
+const profile = {...devices['iPhone 13'], locale:'pt-BR', reducedMotion:'reduce', timezoneId:'America/Sao_Paulo'};
+const captureDate = new Date('2026-12-08T15:00:00Z');
 const routes = [
-  ['hoje', 'today/2026-12-08'],
+  ['hoje', ''],
   ['explorar', 'explorar'],
   ['escuta', 'escuta'],
   ['progresso', 'progress'],
@@ -35,8 +36,12 @@ async function audit(page, theme, route, mobile) {
   await page.waitForFunction(hash => document.querySelector('main').dataset.route === hash, url.hash);
   await page.locator('main h1').waitFor();
   await page.waitForFunction(() => !document.querySelector('main [aria-busy=true]'));
-  if (route === 'today/2026-12-08') await page.locator('.ed-day-hero .ed-session-visual img').first().waitFor();
+  if (!route) {
+    assert.equal(await page.locator('main').getAttribute('data-screen'),'today');
+    await page.locator('.ed-day-hero .ed-session-visual img').first().waitFor();
+  }
   assert.equal(await page.locator('main h1').count(),1,route);
+  assert.equal(await page.locator('main details, main summary').count(),0,route + ' · conteúdo retrátil');
   assert.equal(await page.locator('html').getAttribute('data-appearance'), theme, route);
   await assets(page);
   const metrics = await page.evaluate(() => {
@@ -84,6 +89,7 @@ async function main() {
   try {
     const context = await browser.newContext(profile);
     const page = await context.newPage();
+    await page.clock.setFixedTime(captureDate);
     const failures = [];
     const backgrounds = new Map();
     const firstFold = [];
@@ -126,8 +132,7 @@ async function main() {
 
     await audit(page,'claro','acervo/dossies:B01',true);
     assert.equal(await page.locator('.reader-navigation button[hidden]').isVisible(), false);
-    await page.getByText('Nesta leitura',{exact:true}).click();
-    const chapter = page.locator('.lesson-contents li button').first();
+    const chapter = page.locator('.reader-navigation li button').first();
     const chapterTitle = await chapter.innerText();
     await chapter.click();
     await page.reload();
@@ -173,6 +178,7 @@ async function main() {
     for (const viewport of [{width:320,height:568},{width:1280,height:800}]) {
       const spotContext = await browser.newContext({viewport, locale:'pt-BR', reducedMotion:'reduce'});
       const spotPage = await spotContext.newPage();
+      await spotPage.clock.setFixedTime(captureDate);
       try {
         for (const theme of ['claro','escuro']) {
           for (const [,route] of routes) await audit(spotPage,theme,route,viewport.width < 600);

@@ -34,18 +34,20 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
 
     for (const theme of ['estudio','papel','pulso']) {
       await open('', theme);
-      assert.deepEqual(await page.locator('.deck a > span:last-child').allTextContents(), ['Hoje','Explorar','Escuta ativa','Progresso']);
-      await page.getByRole('link',{name:'Explorar',exact:true}).click();
+      assert.equal(await page.locator('main').getAttribute('data-screen'),'today');
+      const navigation = page.getByRole('navigation',{name:'Seções da Central'});
+      assert.equal(await navigation.getByRole('link').count(),4);
+      await navigation.getByRole('link',{name:'Explorar',exact:true}).click();
       await page.getByRole('searchbox',{name:'Buscar no acervo'}).fill('Geometria espacial');
       assert.match(await page.locator('main').innerText(), /1 resultado/);
       await page.getByRole('link',{name:/Geometria espacial/}).click();
-      await page.locator('.reading').waitFor();
+      await page.locator('.reading').first().waitFor();
       assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
       assert.ok(await page.locator('.reading img').count() >= 3);
     }
     await open('acervo/cpor:M07/pratica');
     assert.equal(await page.getByRole('button',{name:'Registrar estudo da explicação'}).count(),0);
-    assert.match(await page.locator('main').innerText(), /Leia a explicação/);
+    assert.ok(await page.locator('[data-exercise-type]').count() > 0,'prática não exige etapas intermediárias');
     await page.getByRole('link',{name:'Voltar à explicação'}).click();
     await page.getByRole('button',{name:'Registrar estudo da explicação'}).click();
     await page.getByRole('link',{name:'Prática independente'}).click();
@@ -55,18 +57,21 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
     await open('simulado');
     await page.getByRole('button',{name:'Iniciar com os tópicos estudados'}).click();
     await page.getByLabel('Sua resposta').fill('Resolve-se a partir do volume da parte vazia.');
-    assert.equal(await page.getByText('Ver resposta de referência').count(),0);
+    assert.equal(await page.getByText('Resposta de referência',{exact:true}).count(),0);
     await page.getByRole('button',{name:'Encerrar e corrigir'}).click();
-    await page.getByText('Ver resposta de referência').click();
+    await page.getByText('Resposta de referência',{exact:true}).first().waitFor();
     assert.match(await page.locator('main').innerText(), /parte vazia/);
 
     await open('acervo/ingles:E04/2');
-    assert.match(await page.locator('.reading').innerText(), /Dar direções/);
-    assert.doesNotMatch(await page.locator('.reading').innerText(), /Sessão 3/);
+    const reading = (await page.locator('.reading').allTextContents()).join(' ');
+    assert.match(reading, /Dar direções/);
+    assert.doesNotMatch(reading, /Sessão 3/);
     await page.getByRole('button',{name:'Registrar estudo da explicação'}).click();
-    await page.getByText('Conferir resposta comentada').first().click();
-    await page.getByRole('button',{name:'Preciso revisar'}).first().click();
-    assert.match(await page.locator('.feedback').first().innerText(), /incluída na revisão/);
+    const essay = page.locator('[data-exercise-type="essay"]').first();
+    await essay.getByRole('textbox',{name:'Sua resposta'}).fill('Resposta fictícia de teste para praticar como dar direções.');
+    await essay.getByRole('button',{name:'Conferir resposta comentada'}).click();
+    await essay.getByRole('button',{name:'Preciso revisar'}).click();
+    assert.match(await essay.locator('.feedback').innerText(), /incluída na revisão/);
 
     for (const article of ['A03','A09']) {
       await open('acervo/artigos:' + article);
@@ -126,7 +131,7 @@ const cookiePath = process.env.CENTRAL_ACCESS_COOKIE_FILE;
     if (network) network.disconnect();
     else await context.setOffline(true);
     await page.reload();
-    await page.locator('.reading').waitFor();
+    await page.locator('.reading').first().waitFor();
     assert.match(await h1().innerText(), /Manuscritos/);
     if (network) network.reconnect();
     else await context.setOffline(false);

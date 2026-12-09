@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "uid": "biblioteca:TESTE-OFICINA",
+  "id": "TESTE-OFICINA",
+  "title": "Testar um percurso em papel",
+  "category": "Oficina externa de teste",
+  "model": "workshop",
+  "minutesEstimate": 15,
+  "blocks": [
+    {"type":"materials","items":["Papel","Lápis"]},
+    {"type":"steps","items":["Desenhe uma grade de três por três.","Marque a origem e o destino e desenhe um caminho entre eles."]},
+    {"type":"checklist","id":"percurso","items":["Grade desenhada","Caminho conferido"]},
+    {"type":"example","text":"Exemplo de coordenadas com origem em (0,0).","solution":"Dois passos para a direita levam a (2,0)."},
+    {"type":"exercise","exercise":{"id":"OF-Q1","type":"ordering","prompt":"Ordene os passos da oficina.","items":["Desenhar a grade","Marcar a origem","Traçar o percurso"],"feedback":"O percurso depende da grade e da origem."}},
+    {"type":"assessment","exercise":{"id":"OF-Q2","type":"problem","prompt":"Uma grade tem três linhas e três colunas. Quantas casas há?","answers":["9","nove"],"feedback":"Multiplique a quantidade de linhas pela quantidade de colunas."}},
+    {"type":"exercise","exercise":{"id":"OF-Q3","type":"essay","prompt":"Explique como verificaria se dois percursos diferentes têm o mesmo comprimento.","modelAnswer":"Conte os passos de cada percurso usando a mesma unidade.","rubric":["Indique a unidade escolhida.","Explique como comparar os dois valores obtidos."]}}
+  ]
+}

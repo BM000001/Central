@@ -27,15 +27,17 @@ async function main() {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await visit(page, '?tema=' + theme);
-      const buttons = page.locator('.deck a');
-      assert.equal(await buttons.count(),4);
-      for (const name of await buttons.allTextContents()) {
-        await page.locator('.deck a').filter({hasText:name}).click();
+      assert.equal(await page.locator('main').getAttribute('data-screen'),'today');
+      const sections = page.getByRole('navigation',{name:'Seções da Central'});
+      assert.equal(await sections.getByRole('link').count(),4);
+      for (const route of ['explorar','escuta','progress','today']) {
+        const link = sections.locator('a[href="#/' + route + '"]');
+        await link.click();
+        await page.waitForFunction(target => document.querySelector('main').dataset.screen === target, route);
+        assert.equal(await link.getAttribute('aria-current'),'page');
         await page.waitForFunction(() => document.activeElement.tagName === 'H1');
-        assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
+        assert.equal(await page.locator('main details, main summary').count(),0);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
-        await page.locator('footer a').first().click();
-        await page.locator('.deck').waitFor();
       }
       for (const route of ['english/E01.1','item/A05','cpor/topic/M01','diary','item/D04']) {
         await visit(page, '?tema=' + theme + '#/' + route);
@@ -45,7 +47,22 @@ async function main() {
       }
       assert.deepEqual(errors, []);
       await context.close();
-      console.log(theme, width, 'px · 4 teclas, 5 telas, foco e largura');
+      console.log(theme, width, 'px · Hoje direto, navegação inferior, cinco rotas, foco e largura');
+    }
+
+    const clockContext = await browser.newContext({...contextOptions,timezoneId:'America/Sao_Paulo'});
+    try {
+      const page = await clockContext.newPage();
+      await page.clock.install({time:new Date('2026-12-09T02:59:55Z')});
+      await visit(page,'?tema=claro');
+      await page.locator('main time[datetime="2026-12-08"]').first().waitFor();
+      await page.clock.fastForward(10000);
+      await page.locator('main time[datetime="2026-12-09"]').first().waitFor();
+      await visit(page,'#/today/2026-12-08');
+      await page.locator('main time[datetime="2026-12-08"]').first().waitFor();
+      console.log('Hoje acompanha a data local à meia-noite; plano histórico mantém a data selecionada');
+    } finally {
+      await clockContext.close();
     }
 
     const context = await browser.newContext({...contextOptions, viewport:{width:390,height:850},acceptDownloads:true});
@@ -86,7 +103,6 @@ async function main() {
     await page.getByRole('heading',{name:'Diagnóstico CPOR'}).waitFor();
     await visit(page, '#/today/2026-12-07');
     const priority = page.locator('.ed-day-hero').filter({has: page.getByRole('heading',{name:'Diagnóstico inicial CPOR'})});
-    await priority.getByText('Mais opções',{exact:true}).click();
     await priority.getByRole('button',{name:'Pausar',exact:true}).click();
     await page.reload();
     assert.match(await page.locator('.card').first().innerText(), /Pausada/);

@@ -1,4 +1,4 @@
-import {loadEditorial, loadView, readQueue} from './editorial.mjs';
+import {loadEditorial, loadLearningCatalog, loadView, readQueue} from './editorial.mjs';
 import {el, text, card, nav, button, form, field, dateLabel} from './dom.mjs';
 import {actionsFor, recoveryFor, setActivity, slotKey, statusOf} from './state.mjs';
 import {dateAfter, season} from '../data/season.mjs';
@@ -154,7 +154,17 @@ function sessionVisual(route, featured) {
   return figure;
 }
 
-function session(ctx, id, day, role, item) {
+function studyLink(ctx, label, route, date) {
+  const link = nav(label, route);
+  link.addEventListener('click', event => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    ctx.openStudy(route, date);
+  });
+  return link;
+}
+
+function session(ctx, id, day, role, item, planDate = day.date) {
   const key = slotKey(day.date, id);
   const stored = ctx.state.activity[key];
   const replacement = day.companion && stored?.replacement === day.companion ? stored.replacement : null;
@@ -173,13 +183,14 @@ function session(ctx, id, day, role, item) {
   const status = statusOf(ctx.state, key);
   const controls = [
     allowed.includes('Iniciada') && button(status === 'Planejada' ? (featured ? 'Começar estudo' : 'Iniciar') : 'Continuar', () => {
-      if (record('Iniciada', '', false)) ctx.go(route);
+      if (record('Iniciada', '', false)) ctx.openStudy(route, planDate, key);
     }, 'primary'),
-    status === 'Iniciada' && (role === 'Retomada sugerida'
-      ? button('Continuar', () => {
-        if (ctx.save(state => { state.notebook['recovery/' + ctx.today] = key; }, '', false)) ctx.go(route);
-      }, 'primary')
-      : nav('Continuar', route, 'primary')),
+    status === 'Iniciada' && button('Continuar', () => {
+      if (role !== 'Retomada sugerida' ||
+          ctx.save(state => { state.notebook['recovery/' + ctx.today] = key; }, '', false)) {
+        ctx.openStudy(route, planDate, key);
+      }
+    }, 'primary'),
     allowed.includes('Concluída') && button('Concluir', () => record('Concluída', 'Conclusão registrada.')),
     allowed.includes('Revisada') && button('Marcar revisão', () => record('Revisada', 'Revisão registrada.'))
   ].filter(Boolean);
@@ -193,10 +204,9 @@ function session(ctx, id, day, role, item) {
         }, 'Prioridade atualizada.'))
   ].filter(Boolean);
   const topicsList = day.checkpoints?.length > 1 && !replacement && role === 'Prioridade' &&
-    el('details', {class:'ed-session-topics'}, el('summary', {}, 'Próximos tópicos, se tiver mais tempo'),
+    el('section', {class:'ed-session-topics'}, el('h3', {}, 'Próximos tópicos'),
       el('ul', {}, day.checkpoints.slice(1).map(topicId => el('li', {},
-        nav(topics.find(topic => topic.id === topicId).title, topicRoute(topicId))))));
-  const optionActions = options.length > 0 && el('div', {class:'actions ed-session-option-actions'}, options);
+        studyLink(ctx, topics.find(topic => topic.id === topicId).title, topicRoute(topicId), planDate)))));
   return el('section', {class:'card ' + (featured ? 'ed-day-hero' : 'ed-session-row'), 'data-area':area},
     (featured || role === 'Complemento') && sessionVisual(route, featured),
     el('div', {class:'ed-session-content'},
@@ -207,10 +217,8 @@ function session(ctx, id, day, role, item) {
       featured && description && text(description, 'ed-session-description'),
       status !== 'Planejada' && text(status, 'ed-session-meta'),
       controls.length > 0 && el('div', {class:'actions ed-session-actions'}, controls),
-      !featured && optionActions),
-    featured && (optionActions || topicsList) && el('details', {
-      class:'ed-session-options', 'data-section':'options/' + key
-    }, el('summary', {}, 'Mais opções'), optionActions, topicsList));
+      options.length > 0 && el('div', {class:'actions ed-session-option-actions'}, options)),
+    topicsList);
 }
 
 export function queueSuggestion(state, items, day, available) {
@@ -227,20 +235,53 @@ export function queueSuggestion(state, items, day, available) {
       ['Concluída', 'Revisada'].includes(entry.status)));
 }
 
+function dayPlanning(ctx, date, day) {
+  const timeKey = 'time/' + date;
+  const restKey = 'rest/' + date;
+  const commitmentKey = 'commitment/' + date;
+  const commitment = ctx.state.notebook[commitmentKey] ?? '';
+  const dayName = dayFormatter.format(new Date(date + 'T12:00:00Z'));
+  return [ctx.title('Planejamento do dia', el('time', {datetime:date}, dayName)),
+    el('div', {class:'actions ed-plan-links'}, nav('Voltar ao plano', 'today/' + date),
+      nav('Agenda completa', 'calendar'), nav('Disponibilidade geral', 'settings')),
+    card(el('h2', {}, 'Escolher outra data'),
+      form('Ir para a data', values => ctx.go('planejamento/' + values.day), field('Data', 'day', date, {type:'date', required:''}))),
+    day && card(el('h2', {}, 'Compromisso confirmado'),
+      form('Guardar compromisso', values => ctx.save(state => {
+        const chosen = values.commitment.trim();
+        if (chosen) state.notebook[commitmentKey] = chosen;
+        else delete state.notebook[commitmentKey];
+      }, 'Compromisso atualizado.'), field('Compromisso', 'commitment', commitment)),
+      text('A seleção do CPOR só entra no calendário após confirmação.')),
+    day && !day.rest && card(el('h2', {}, 'Tempo disponível'),
+      text(minutesFor(ctx.state, date) + ' min para esta data', 'muted'),
+      form('Guardar tempo para esta data', values => ctx.save(state => {
+        if (values.minutes === '') delete state.notebook[timeKey];
+        else state.notebook[timeKey] = values.minutes;
+      }, 'Tempo do dia atualizado.'),
+      field('Minutos para este dia', 'minutes', ctx.state.notebook[timeKey] ?? '',
+        {type:'number', min:0, max:720, placeholder:String(ctx.state.minutes)}))),
+    day && !day.rest && card(el('h2', {}, 'Descanso'),
+      ctx.state.notebook[restKey]
+        ? button('Voltar ao plano', () => ctx.save(state => { delete state.notebook[restKey]; }, 'Dia de estudo restaurado.'))
+        : button('Reservar o dia para descanso', () => ctx.save(state => { state.notebook[restKey] = 'sim'; }, 'Descanso reservado.')))];
+}
+
 export function planner(ctx, mode, value) {
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') ? value : ctx.today;
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') &&
+      Number.isFinite(Date.parse(value + 'T12:00:00Z')) ? value : ctx.today;
   const day = schedule.find(entry => entry.date === date);
   if (mode === 'calendar') return [ctx.title('Agenda', '59 dias · 4 de dezembro a 31 de janeiro'),
     el('ol', {class:'calendar ed-calendar'}, schedule.map(entry => el('li', {},
       nav(dateLabel(entry.date), 'today/' + entry.date),
       text(entry.rest || describe(entry.primary, entry)[0]))))];
+  if (mode === 'planejamento') return dayPlanning(ctx, date, day);
   if (!day) return [ctx.title('Hoje', dateLabel(date)), text('A primeira temporada vai de 04/12/2026 a 31/01/2027.'),
     nav('Abrir a agenda da temporada', 'calendar')];
   const recovery = suggestRecovery(ctx.state, day, ctx.today);
   const minutes = minutesFor(ctx.state, date);
   const isRest = day.rest || ctx.state.notebook['rest/' + date];
-  const commitmentKey = 'commitment/' + date;
-  const commitment = ctx.state.notebook[commitmentKey] ?? '';
+  const commitment = ctx.state.notebook['commitment/' + date];
   const primaryKey = day.primary && slotKey(date, day.primary);
   const recoveryKey = 'ignore-recovery/' + date;
   const recovered = !isRest && !ctx.state.notebook[recoveryKey] && recovery;
@@ -255,23 +296,22 @@ export function planner(ctx, mode, value) {
     (recovered ? activeBudget(recovered.day, recovered.id, true) : 0);
   const companion = !isRest && day.companion && !hasReplacement;
   const queue = !isRest && (ctx.state.notebook['queue-plan/' + date] || (remaining > 0 && readQueue(ctx.state).length)) &&
-    loadView(ctx, () => loadEditorial('index.json'), ({items}) => {
+    loadView(ctx, loadLearningCatalog, ({items}) => {
       const item = queueSuggestion(ctx.state, items, day, remaining);
       return item ? [!companion && el('h2', {}, 'Próximas atividades'), session(ctx, 'queue:' + item.uid, day, 'Sugestão da fila', item)] : [];
     });
   const dayName = dayFormatter.format(new Date(date + 'T12:00:00Z'));
   return [el('div', {class:'ed-day'},
     el('div', {class:'ed-day-intro'},
-      ctx.title(date === ctx.today ? 'O que vamos aprender hoje?' : 'Plano do dia', el('time', {datetime:date}, dayName)),
-      nav('Agenda completa', 'calendar', 'ed-day-calendar-link')),
+      ctx.title(date === ctx.today ? 'O que vamos aprender hoje?' : 'Plano do dia', el('time', {datetime:date}, dayName))),
+    commitment && text(commitment, 'ed-day-commitment'),
     isRest ? el('section', {class:'card ed-day-rest'}, el('h2', {}, day.rest || 'Descanso escolhido'), text('Seu tempo livre permanece disponível.'),
       !day.rest && button('Voltar ao plano', () => ctx.save(state => { delete state.notebook['rest/' + date]; }))) :
     [recovered ? [
-        session(ctx, recovered.id, recovered.day, 'Retomada sugerida'),
-        el('div', {class:'ed-day-recovery'},
+        session(ctx, recovered.id, recovered.day, 'Retomada sugerida', null, date),
+        el('section', {class:'ed-day-recovery'}, el('h2', {}, 'Prioridade original'),
           button('Seguir o plano de hoje', () => ctx.save(state => { state.notebook[recoveryKey] = 'sim'; })),
-          el('details', {'data-section':'original'}, el('summary', {}, 'Ver a prioridade original'),
-            session(ctx, day.primary, day, 'Prioridade')))
+          session(ctx, day.primary, day, 'Prioridade'))
     ] : session(ctx, day.primary, day, 'Prioridade'),
     minutes < 20 && text('Tempo curto. Você pode trocar a prioridade, abrir só a explicação ou descansar.', 'ed-day-note')],
     (companion || queue) && el('section', {class:'ed-day-next'},
@@ -279,21 +319,9 @@ export function planner(ctx, mode, value) {
       companion && session(ctx, day.companion, day, 'Complemento'),
       queue),
     day.optional.length > 0 && el('section', {class:'ed-day-optional'}, el('h2', {}, 'Se sobrar tempo'),
-      el('ul', {class:'ed-day-optional-list'}, day.optional.map(id => el('li', {}, nav(describe(id, day)[0], describe(id, day)[1]))))),
-    el('section', {class:'ed-day-planning'}, el('h2', {}, 'Planejamento'),
-      el('details', {'data-section':'date'}, el('summary', {}, 'Escolher outra data'),
-        nav('Agenda completa', 'calendar', 'ed-planning-calendar-link'),
-        form('Ir para a data', ({day}) => ctx.go('today/' + day), field('Data', 'day', date, {type:'date',required:''}))),
-      el('details', {'data-section':'commitment'}, el('summary', {}, commitment ? 'Compromisso · ' + commitment : 'Registrar compromisso confirmado'),
-        form('Guardar compromisso', ({commitment}) => ctx.save(state => {
-          if (commitment.trim()) state.notebook[commitmentKey] = commitment.trim();
-          else delete state.notebook[commitmentKey];
-        }, 'Compromisso atualizado.'), field('Compromisso', 'commitment', commitment)),
-        text('A seleção do CPOR só entra no calendário após confirmação.')),
-      !day.rest && el('details', {'data-section':'time'}, el('summary', {}, 'Tempo disponível · ' + minutes + ' min'),
-        form('Guardar tempo para esta data', ({minutes}) => ctx.save(state => {
-          if (minutes === '') delete state.notebook['time/' + date];
-          else state.notebook['time/' + date] = minutes;
-        }, 'Tempo do dia atualizado.'), field('Minutos para este dia', 'minutes', ctx.state.notebook['time/' + date] ?? '', {type:'number',min:0,max:720,placeholder:String(ctx.state.minutes)}))),
-      !isRest && button('Reservar o dia para descanso', () => ctx.save(state => { state.notebook['rest/' + date] = 'sim'; }))))];
+      el('ul', {class:'ed-day-optional-list'}, day.optional.map(id => {
+        const [title, route] = describe(id, day);
+        return el('li', {}, studyLink(ctx, title, route, date));
+      }))),
+    el('div', {class:'actions ed-day-plan-links'}, nav('Planejar dia', 'planejamento/' + date), nav('Agenda completa', 'calendar')))];
 }

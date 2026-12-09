@@ -31,6 +31,7 @@ A chave anterior `p27deck03` é migrada na mesma origem. Ajustes permite restaur
 - [Diagnóstico do Cloudflare Access](docs/acesso-cloudflare.md)
 - [Interface editorial para a biblioteca](docs/interface-biblioteca.md)
 - [Protótipos, comparação e roteiro de homologação visual](docs/operacao-visual.md)
+- [Motor universal, migração e validação](docs/motor-universal.md)
 
 ## Testes
 

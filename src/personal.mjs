@@ -87,7 +87,7 @@ export function bible(ctx) {
           el('li', {}, book.name, ' · capítulos com registros: ',
             [...byBook.get(book.name)].sort((a, b) => Number(a) - Number(b)).join(', '))))
         : text('O mapa será preenchido com as passagens que você confirmar aqui.'),
-      history.length > 0 && el('details', {}, el('summary', {}, 'Histórico de passagens e anotações'),
+      history.length > 0 && el('section', {}, el('h3', {}, 'Histórico de passagens e anotações'),
         el('ol', {class: 'journal-list'}, history.map(entry => {
           const link = bibleReference(entry.book, entry.chapter, entry.verse);
           return el('li', {}, el('time', {datetime: entry.date}, dateLabel(entry.date)),
@@ -185,7 +185,7 @@ export function diary(ctx, id) {
   search.addEventListener('input', event => show(event.target.value));
   return [ctx.title('Diário', 'Suas entradas ficam neste navegador.'),
     card(editor, old && nav('Voltar ao diário', 'diary')),
-    !old && el('details', {}, el('summary', {}, 'Perguntas para revisão semanal ou mensal'),
+    !old && el('section', {class:'ed-journal-prompts'}, el('h2', {}, 'Perguntas para revisão semanal ou mensal'),
       text('O que vivi? O que aprendi? Qual dificuldade se repete? O que quero mudar, preservar ou deixar para depois?')),
     !old && card(el('h2', {}, 'Entradas'), search, entries)];
 }
@@ -249,7 +249,8 @@ export function settings(ctx) {
     card(el('h2', {}, 'Aparência'), form('Aplicar aparência', ({appearance}) => ctx.setAppearance(appearance.toLowerCase()),
       select('Tema', 'appearance', ['Sistema', 'Claro', 'Escuro'],
         ({claro:'Claro', escuro:'Escuro'})[ctx.state.notebook['preferences/appearance']] || 'Sistema'))),
-    card(el('h2', {}, 'Planejamento'), form('Guardar disponibilidade', ({minutes}) => ctx.save(state => { state.minutes = Number(minutes); }, 'Disponibilidade atualizada.'),
+    card(el('h2', {}, 'Planejamento'), nav('Planejar um dia', 'planejamento'),
+      form('Guardar disponibilidade', ({minutes}) => ctx.save(state => { state.minutes = Number(minutes); }, 'Disponibilidade atualizada.'),
       field('Minutos disponíveis em dia útil', 'minutes', ctx.state.minutes, {type:'number',min:0,max:720,required:''}))),
     card(el('h2', {}, 'Backup e histórico'),
       text('Diário, finanças e progresso ficam no navegador. A prévia e a versão publicada têm armazenamentos independentes. Guarde o arquivo exportado em local privado.'),

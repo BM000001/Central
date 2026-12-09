@@ -1,5 +1,8 @@
-import {button, card, el, field, form, nav, normal, outbound, text} from './dom.mjs';
-import {submitAttempt} from './state.mjs';
+import {button, card, el, field, form, nav, normal, text} from './dom.mjs';
+import {asExercise, decodeLearningIndex, decodeLearningItem, localAsset, validUid} from './learning-schema.mjs';
+import {exerciseKey, reading, safeOutbound, youtubePlayer} from './learning-components.mjs';
+import {exerciseBlocks, renderLearningPage, studied} from './learning-models.mjs';
+import {renderExercise} from './learning-exercises.mjs';
 
 const groups = {
   cpor:'CPOR', ingles:'Inglês', artigos:'Artigos', dossies:'Dossiês', habilidades:'Oficinas',
@@ -15,9 +18,7 @@ const mediaKinds = {
 const isMedia = kind => Object.hasOwn(mediaKinds, kind);
 const requests = new Map();
 const itemRoute = (uid, mode) => 'acervo/' + uid + (mode ? '/' + mode : '');
-const itemPath = uid => 'items/' + uid.replace(':','/') + '.json';
-const attemptId = (item, question) => 'editorial/' + item.uid + '/' + question.id;
-const studied = uid => 'editorial/studied/' + uid;
+const itemPath = uid => 'learning/items/' + uid.replace(':','/') + '.json';
 const queueKey = 'editorial/queue';
 let searchTerm = '';
 
@@ -32,6 +33,28 @@ export function loadEditorial(path) {
     }));
   }
   return requests.get(path);
+}
+
+function loadLibrary() {
+  return loadEditorial('library/index.json').then(decodeLearningIndex);
+}
+
+export async function loadLearningCatalog() {
+  const [base, library] = await Promise.all([loadEditorial('learning/index.json').then(decodeLearningIndex), loadLibrary()]);
+  return decodeLearningIndex({...base, items:[...base.items, ...library.items]});
+}
+
+export async function loadLearningMaterial(uid) {
+  if (!validUid(uid)) throw new Error('Identificador de material inválido.');
+  const {items} = await loadLearningCatalog();
+  const library = await loadLibrary();
+  const entry = items.find(item => item.uid === uid);
+  if (!entry) throw new Error('Material ausente do índice.');
+  const path = library.items.some(item => item.uid === uid)
+    ? 'library/items/' + uid.replace(':', '/') + '.json' : itemPath(uid);
+  const material = decodeLearningItem(await loadEditorial(path), uid);
+  if (material.model !== entry.model || material.title !== entry.title) throw new Error('Ficha e índice de material divergem.');
+  return material;
 }
 
 export function loadView(ctx, work, draw) {
@@ -101,7 +124,7 @@ function indexRows(items) {
 export function explore(ctx, group) {
   const back = group ? nav('Todas as categorias', 'explorar') : null;
   return [ctx.title(group === 'fila' ? 'Fila de leitura e estudo' : groups[group] || 'Explorar'), back,
-    loadView(ctx, () => loadEditorial('index.json'), ({items, coreCount}) => {
+    loadView(ctx, loadLearningCatalog, ({items, coreCount}) => {
       if (group === 'fila') {
         const byId = new Map(items.map(item => [item.uid, item]));
         const list = el('div');
@@ -143,25 +166,30 @@ export function explore(ctx, group) {
           nav('Revisão', 'revisao'), nav('Simulado autoral', 'simulado')),
         sections.map(section => el('section', {}, el('h2', {}, section), indexRows(cporItems.filter(item => item.category === section))))];
       }
-      if (groups[group]) {
+      if (group && group !== 'fila') {
         const groupItems = items.filter(item => item.uid.startsWith(group + ':'));
         const complementGuide = {literatura:'C',escuta:'D',cultura:'G',cinema:'H',missoes:'M'}[group];
         return [complementGuide && nav('Abrir guia do acervo', 'guia/' + complementGuide),
           group === 'ingles' && nav('Revisões programadas', 'revisao/ingles'),
           indexRows(groupItems)];
       }
+      const categories = {...groups};
+      for (const item of items) {
+        const [namespace] = item.uid.split(':');
+        if (!Object.hasOwn(categories, namespace)) categories[namespace] = namespace === 'biblioteca' ? 'Biblioteca' : namespace;
+      }
       const results = el('div', {});
       const summary = el('p', {class:'muted', role:'status'});
       const search = el('input', {type:'search', placeholder:'Geometria, piano, A03…', value:searchTerm});
       const filterArea = el('select', {}, el('option', {value:''}, 'Todas as áreas'),
-        Object.entries(groups).map(([value, label]) => el('option', {value}, label)));
+        Object.entries(categories).map(([value, label]) => el('option', {value}, label)));
       const order = el('select', {}, el('option', {value:'catalog'}, 'Ordem do acervo'),
         el('option', {value:'title'}, 'A–Z'), el('option', {value:'duration'}, 'Menor duração'));
-      const areas = el('div', {class:'ed-area-grid'}, Object.entries(groups).map(([key, label]) => {
-        const [description, illustration] = areaCards[key];
+      const areas = el('div', {class:'ed-area-grid'}, Object.entries(categories).map(([key, label]) => {
+        const [description, illustration] = areaCards[key] || [];
         return el('article', {class:'ed-area-card', 'data-area':key},
           illustration && el('img', {src:'./editorial/files/' + illustration, alt:'', loading:'lazy'}),
-          el('div', {class:'ed-area-body'}, el('h2', {}, nav(label, 'explorar/' + key)), text(description)));
+          el('div', {class:'ed-area-body'}, el('h2', {}, nav(label, 'explorar/' + key)), description && text(description)));
       }));
       function filter() {
         searchTerm = search.value;
@@ -186,14 +214,14 @@ export function explore(ctx, group) {
 }
 
 function materialLink(r) {
-  if (r.assetUrl) return outbound(r.kind === 'publicacao_original' ? 'Abrir PDF integral' : 'Abrir arquivo', r.assetUrl);
+  if (localAsset(r.assetUrl)) return safeOutbound(r.kind === 'publicacao_original' ? 'Abrir PDF integral' : 'Abrir arquivo', r.assetUrl);
   if (r.fallbackUrl && !r.fallbackUnconfirmed && (!r.activatable || (r.accessCheck?.httpStatus && r.accessCheck.httpStatus !== 200))) {
-    return outbound('Abrir alternativa', r.fallbackUrl);
+    return safeOutbound('Abrir alternativa', r.fallbackUrl);
   }
   if (r.activatable && r.canonicalUrl && !(r.accessCheck?.httpStatus && r.accessCheck.httpStatus !== 200)) {
     const label = r.kind === 'publicacao_original' || r.kind === 'reportagem_original'
       ? 'Abrir publicação original' : mediaKinds[r.kind]?.action || 'Abrir na fonte';
-    return outbound(label, r.canonicalUrl);
+    return safeOutbound(label, r.canonicalUrl);
   }
   return null;
 }
@@ -270,12 +298,13 @@ function resourceCard(r, {withLesson = false, ctx} = {}) {
   const media = isMedia(r.kind);
   const duration = r.durationLabel || (r.durationSeconds > 0
     ? Math.floor(r.durationSeconds / 60) + ' min ' + r.durationSeconds % 60 + ' s' : null);
-  const player = r.assetUrl && ['audio','video','audiolivro'].includes(r.kind)
+  const asset = localAsset(r.assetUrl) ? r.assetUrl : null;
+  const player = asset && ['audio','video','audiolivro'].includes(r.kind)
     ? el(r.kind === 'video' ? 'video' : 'audio', {
-      controls:'', preload:'metadata', playsinline:'', src:r.assetUrl, 'aria-label':r.title
+      controls:'', preload:'metadata', playsinline:'', src:asset, 'aria-label':r.title
     }) : null;
   const action = materialLink(r);
-  const blocked = !r.assetUrl && (!r.activatable || (r.accessCheck?.httpStatus != null && r.accessCheck.httpStatus !== 200));
+  const blocked = !asset && (!r.activatable || (r.accessCheck?.httpStatus != null && r.accessCheck.httpStatus !== 200));
   const kind = r.details?.kind?.split(' · ')[0] || r.kind;
   return el('section', {class:media ? 'audio-player' : 'card', 'data-media-kind':media ? r.kind : null},
     el('header', {}, text([kind, r.details?.year, duration].filter(Boolean).join(' · '), 'eyebrow'), el('h3', {}, r.title)),
@@ -283,16 +312,18 @@ function resourceCard(r, {withLesson = false, ctx} = {}) {
     r.accessNote && text(r.accessNote, 'muted'),
     r.fallbackNote && text(r.fallbackNote, 'muted'),
     r.transcript && text('Transcrição disponível na página do editor.', 'muted'),
-    player, r.kind === 'simulador' && r.assetUrl && el('iframe', {src:r.assetUrl, title:r.title, loading:'lazy', sandbox:'allow-scripts', class:'simulator'}),
+    player, r.kind === 'simulador' && /^\.\/editorial\/files\/recursos\/[A-Z0-9]+-[a-z-]+\.html$/.test(asset) &&
+      el('iframe', {src:asset, title:r.title, loading:'lazy', sandbox:'allow-scripts', class:'simulator'}),
+    youtubePlayer(r),
     el('div', {class:'actions'}, action,
-      r.assetUrl && r.canonicalUrl && outbound('Página da publicação', r.canonicalUrl),
+      asset && r.canonicalUrl && safeOutbound('Página da publicação', r.canonicalUrl),
+      r.embed?.policy === 'allowed' && !action && safeOutbound('Abrir vídeo na fonte', r.canonicalUrl),
       withLesson && r.moduleUids?.map(uid => nav('Ver atividade ' + uid.split(':')[1], itemRoute(uid)))),
     blocked && text(action ? 'O acesso direto ficou inconclusivo. A alternativa leva a uma fonte consultável.'
       : 'Acesso direto inconclusivo. Use a explicação, os exemplos ou o roteiro no material relacionado.', 'muted'),
-    blocked && r.canonicalUrl && el('details', {}, el('summary', {}, 'Endereço original'),
-      outbound('Tentar abrir o recurso original', r.canonicalUrl)),
+    blocked && r.canonicalUrl && safeOutbound('Tentar abrir o recurso original', r.canonicalUrl),
     ctx && media && mediaProgress(ctx, r, player),
-    r.license && el('details', {}, el('summary', {}, 'Crédito e acesso'), text(r.license)));
+    r.license && text('Licença · ' + r.license, 'muted'));
 }
 
 export function listening(ctx, selected) {
@@ -300,7 +331,8 @@ export function listening(ctx, selected) {
   const tabs = el('nav', {class:'listening-tabs actions', 'aria-label':'Tipos de mídia'},
     Object.entries(mediaKinds).map(([id, definition]) => el('a', {href:'#/escuta/' + encodeURIComponent(id),
       'aria-current':id === kind ? 'page' : null}, definition.tab)));
-  return [ctx.title('Escuta ativa'), tabs, loadView(ctx, () => loadEditorial('resources.json'), ({resources}) => {
+  return [ctx.title('Escuta ativa'), tabs, loadView(ctx,
+    () => Promise.all([loadEditorial('resources.json'), loadLearningCatalog()]), ([{resources},{items}]) => {
     const grouped = new Map();
     for (const r of resources.filter(r => r.kind === kind)) {
       const key = r.assetUrl || r.canonicalUrl || r.id;
@@ -317,183 +349,25 @@ export function listening(ctx, selected) {
       const position = id.startsWith('escuta:') ? 'audio/' + id.split(':')[1] : 'editorial/media/position/' + id;
       return ctx.state.notebook[position] && !ctx.state.notebook['editorial/media/completed/' + id];
     });
-    return el('section', {class:'media-shelf'}, el('h2', {}, mediaKinds[kind].heading),
-      matching.length ? [...inProgress, ...matching.filter(resource => !inProgress.includes(resource))]
-        .map(r => resourceCard(r, {withLesson:true, ctx}))
-        : text(kind === 'audiolivro' ? 'Ainda não há audiolivros aprovados no acervo.' : 'Nenhum recurso nesta categoria.'));
+    const model = {episódio:'podcast', audiolivro:'audiobook', filme:'film', video:'video'}[kind];
+    const linked = new Set(resources.flatMap(resource => resource.moduleUids || []));
+    const editions = model ? items.filter(item => item.model === model && !linked.has(item.uid)) : [];
+    const cards = [...inProgress, ...matching.filter(resource => !inProgress.includes(resource))]
+      .map(r => resourceCard(r, {withLesson:true, ctx}));
+    return el('section', {class:'media-shelf'}, el('h2', {}, mediaKinds[kind].heading), cards,
+      editions.length > 0 && indexRows(editions),
+      !matching.length && !editions.length &&
+        text(kind === 'audiolivro' ? 'Ainda não há audiolivros aprovados no acervo.' : 'Nenhum recurso nesta categoria.'));
   })];
 }
 
-function reading(fragment) {
-  // The release build permits only inert editorial markup with validated asset references.
-  const node = el('article', {class:'reading'});
-  node.innerHTML = fragment || '';
-  return node;
-}
-
-function englishSession(fragment, number) {
-  const node = reading(fragment);
-  if (!number) return node;
-  const article = node.firstElementChild;
-  if (!article) return node;
-  const children = [...article.children];
-  const matches = children.flatMap((child, i) =>
-    child.tagName === 'H2' && /\bSessão [123]\b/i.test(child.textContent) ? [i] : []);
-  if (matches.length !== 3) return node;
-  const start = matches[number - 1];
-  const end = matches[number] ?? children.length;
-  const supplements = number === 3 ? [] : children.slice(matches[2] + 1).filter(child =>
-    child.tagName === 'H2' && /escuta|fontes|mídias|revisão|conversação/i.test(child.textContent));
-  const afterSessions = supplements[0] ? children.slice(children.indexOf(supplements[0])) : [];
-  article.replaceChildren(...children.slice(0, matches[0]), ...children.slice(start, end), ...afterSessions);
-  return node;
-}
-
-function lessonContents(ctx, body, key) {
-  const headings = [...body.querySelectorAll('h2')].slice(1);
-  if (headings.length < 2) return body;
-
-  const bookmark = 'editorial/bookmark/' + key;
-  const title = heading => heading.textContent.trim();
-  const previous = ctx.state.notebook[bookmark];
-  const resume = headings.find(heading => title(heading) === previous);
-  const jump = heading => {
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus({preventScroll:true});
-    heading.scrollIntoView({block:'start'});
-  };
-  const saved = button('Retomar leitura', () =>
-    jump(headings.find(heading => title(heading) === ctx.state.notebook[bookmark])));
-  saved.hidden = !resume;
-  const current = text(resume ? 'Ponto guardado · ' + title(resume) : '', 'muted');
-  const contents = el('details', {class:'lesson-contents'}, el('summary', {}, 'Nesta leitura'),
-    text('Ao abrir uma seção pelo índice, a Central guarda esse ponto.', 'muted'),
-    el('ol', {}, headings.map(heading => el('li', {}, button(title(heading), () => {
-      if (ctx.save(state => { state.notebook[bookmark] = title(heading); }, 'Ponto de leitura guardado.', false)) {
-        current.textContent = 'Ponto guardado · ' + title(heading);
-        saved.hidden = false;
-      }
-      jump(heading);
-    })))));
-  return [el('div', {class:'reader-navigation'}, contents, current, saved), body];
-}
-
-function exercise(ctx, item, question) {
-  const id = attemptId(item, question);
-  const previous = ctx.state.attempts[id];
-  const output = el('p', {class:'feedback', role:'status', tabindex:'-1'});
-  const followUp = text(previous?.due ? 'Revisão prevista para ' + previous.due.split('-').reverse().join('/') : '', 'muted');
-  const response = (correct, message) => {
-    if (!ctx.save(state => submitAttempt(state, id, correct), '', false)) return;
-    output.textContent = message;
-    followUp.textContent = 'Revisão prevista para ' + ctx.state.attempts[id].due.split('-').reverse().join('/');
-    output.focus();
-    return true;
-  };
-  const note = question.difficulty && text('Dificuldade · ' + question.difficulty, 'eyebrow');
-  const hint = question.reviewSection && text('Retome · ' + question.reviewSection, 'muted');
-  if (question.options?.length && Number.isInteger(question.answerIndex)) {
-    const choices = question.options.map((label, i) => button(label, () => {
-      const correct = i === question.answerIndex;
-      if (response(correct, (correct ? 'Correto. ' : 'Resposta de referência: ' + question.options[question.answerIndex] + '. ') +
-        (question.feedback ?? ''))) {
-        choices.forEach(choice => choice.removeAttribute('data-result'));
-        choices[i].dataset.result = correct ? 'correct' : 'incorrect';
-      }
-    }));
-    return el('section', {class:'card exercise-card'}, note, el('h3', {}, question.prompt),
-      el('div', {class:'answer-list'}, choices), output, hint, followUp);
-  }
-  if (!question.modelAnswer) return null;
-  return el('section', {class:'card exercise-card'}, note, el('h3', {}, question.prompt), text('Resolva no caderno e compare o raciocínio.'),
-    el('details', {}, el('summary', {}, 'Conferir resposta comentada'),
-      text(question.modelAnswer), question.feedback && text(question.feedback),
-      el('div', {class:'actions'}, button('Meu raciocínio corresponde', () => response(true, 'Autoavaliação registrada.')),
-        button('Preciso revisar', () => response(false, 'Questão incluída na revisão.')))), output, hint,
-    followUp);
-}
-
-function completeSession(ctx, key) {
-  return ctx.state.notebook[key]
-    ? text('Estudo registrado.', 'muted')
-    : button('Registrar estudo da explicação', () => ctx.save(state => { state.notebook[key] = ctx.today; },
-      'Estudo registrado. A prática independente está disponível.'), 'primary');
-}
-
-function objectives(item) {
-  return Boolean(item.objectives?.length) && card(el('h2', {}, 'Objetivos'), el('ul', {}, item.objectives.map(value => el('li', {}, value))));
-}
-
-function sources(item) {
-  const refs = [...new Map([...(item.sources ?? []), ...(item.references ?? [])].filter(ref => ref.url).map(ref => [ref.url, ref])).values()];
-  return refs.length > 0 && el('details', {}, el('summary', {}, 'Fontes e licenças'), el('ul', {}, refs.map(ref => el('li', {},
-    outbound(ref.title || ref.url, ref.url), ref.license && text(ref.license, 'muted')))));
-}
-
-function complementaryItem(ctx, item) {
-  const detail = item.details ?? {};
-  return [item.context && text(item.context), detail.description && !item.media.some(r => r.purpose === detail.description) && text(detail.description),
-    [detail.location, detail.when,
-      !item.media.some(r => r.durationLabel === detail.duration) && detail.duration,
-      !item.media.some(r => r.accessNote === detail.access) && detail.access].filter(Boolean).map(value => text(value, 'muted')),
-    item.evidence && card(el('h2', {}, 'Resultado da missão'), text(item.evidence)),
-    item.media.length ? item.media.map(r => resourceCard(r, {ctx})) : item.source && outbound('Abrir referência', item.source),
-    detail.related?.map(([label, url]) => el('p', {}, outbound(label, url))),
-    item.group === 'C' && text('Use o exemplar físico se já o tiver. Registre a posição real e as impressões no caderno.')];
-}
-
 export function editorialItem(ctx, uid, mode) {
-  if (!/^[a-z]+:[A-Z0-9-]+$/.test(uid ?? '')) return [ctx.title('Material indisponível'), nav('Explorar', 'explorar')];
+  if (!validUid(uid)) return [ctx.title('Material indisponível'), nav('Explorar', 'explorar')];
   const group = uid.split(':')[0];
-  const number = /^[123]$/.test(mode) && group === 'ingles' ? Number(mode) : null;
-  return [nav(groups[group] || 'Explorar', 'explorar/' + group),
-    loadView(ctx, () => loadEditorial(itemPath(uid)), item => {
-      const readingKey = uid + (number ? '/' + number : '');
-      const key = studied(readingKey);
-      const practice = item.questions?.filter(q => !number || q.session === number);
-      const isCourse = group === 'cpor' || group === 'ingles';
-      const resources = item.media.filter(r => !['diagrama','mapa','publicacao_original','reportagem_original','aprofundamento'].includes(r.kind));
-      const isPractice = group === 'cpor' && mode === 'pratica';
-      const body = item.html && !isPractice
-        ? group === 'ingles' ? englishSession(item.html, number) : reading(item.html) : null;
-      return [el('header', {class:'lesson-header', 'data-category':group},
-        ctx.title(item.title, [item.category, item.officialTopic && 'Ficha oficial · ' + item.officialTopic,
-          number && 'Sessão ' + number + ' de 3'].filter(Boolean).join(' · ')),
-        item.minutesEstimate > 0 && text(item.minutesEstimate + ' min estimados', 'muted'),
-        el('div', {class:'actions'}, queueButton(ctx, item))),
-      !item.html ? complementaryItem(ctx, item) : [
-        group === 'artigos' && item.media.filter(r => ['publicacao_original','reportagem_original'].includes(r.kind)).map(r => resourceCard(r)),
-        group === 'ingles' && el('nav', {class:'lesson-steps actions', 'aria-label':'Sessões de inglês'},
-          [1,2,3].map(n => {
-            const done = Boolean(ctx.state.notebook[studied(uid + '/' + n)]);
-            const label = 'Sessão ' + n;
-            return el('a', {href:'#/' + itemRoute(uid, n), 'aria-current':n === number ? 'page' : null,
-              'aria-label':done ? label + ', estudada' : null},
-              label, done && el('span', {class:'step-check', 'aria-hidden':'true'}, ' ✓'));
-          })),
-        group === 'cpor' && el('nav', {class:'lesson-steps actions', 'aria-label':'Etapas de estudo'},
-          el('a', {href:'#/' + itemRoute(uid), 'aria-current':!isPractice ? 'page' : null}, 'Explicação'),
-          el('a', {href:'#/' + itemRoute(uid, 'pratica'), 'aria-current':isPractice ? 'page' : null}, 'Exercícios'),
-          nav('Revisões programadas', 'revisao')),
-        objectives(item),
-        body && lessonContents(ctx, body, readingKey),
-        item.supplementalHtml && !isPractice && el('details', {}, el('summary', {}, 'Guia complementar'), reading(item.supplementalHtml)),
-        isCourse && el('div', {class:'actions'},
-          !isPractice && (group !== 'ingles' || number) && completeSession(ctx, key),
-          group === 'cpor' && (isPractice ? nav('Voltar à explicação', itemRoute(uid)) : nav('Prática independente', itemRoute(uid, 'pratica'))),
-          group === 'ingles' && nav('Revisões programadas', 'revisao/ingles')),
-        (isPractice || group === 'ingles' && number) && ctx.state.notebook[key] && Boolean(practice?.length) &&
-          el('section', {class:'lesson-exercises'}, el('h2', {}, 'Exercícios com feedback'), practice.map(q => exercise(ctx, item, q))),
-        isPractice && !ctx.state.notebook[key] &&
-          text('Leia a explicação e os exemplos antes de começar os exercícios.'),
-        group === 'ingles' && number && nav(number === 3 ? 'Voltar à unidade' : 'Próxima sessão', itemRoute(uid, number === 3 ? null : number + 1)),
-        group === 'artigos' && item.media.filter(r => r.kind === 'aprofundamento').map(r => resourceCard(r)),
-        resources.length > 0 && !isPractice && el('section', {class:'lesson-resources'}, el('h2', {}, 'Recursos da atividade'),
-          resources.map(r => resourceCard(r, {ctx}))),
-        sources(item)
-      ]];
-    })];
+  return [nav(groups[group] || 'Explorar', groups[group] ? 'explorar/' + group : 'explorar'),
+    loadView(ctx, () => loadLearningMaterial(uid), item => renderLearningPage(ctx, item, mode, {
+      queue:() => queueButton(ctx, item), resource:resourceCard
+    }))];
 }
 
 export function editorialGuide(ctx, name) {
@@ -505,14 +379,30 @@ export function editorialGuide(ctx, name) {
 }
 
 export function editorialReview(ctx, domain) {
-  const prefix = 'editorial/' + (domain === 'ingles' ? 'ingles:' : 'cpor:');
-  const keys = Object.entries(ctx.state.attempts).filter(([key, info]) => key.startsWith(prefix) && info.due && info.due <= ctx.today);
-  return [ctx.title('Revisão espaçada', domain === 'ingles' ? 'Inglês' : 'CPOR'),
-    keys.length ? loadView(ctx, () => Promise.all([...new Set(keys.map(([key]) => key.split('/')[1]))]
-      .map(uid => loadEditorial(itemPath(uid)))), items => items.flatMap(item =>
-        (item.questions ?? []).filter(q => keys.some(([key]) => key === attemptId(item, q))).map(q => [
-          nav('Retomar · ' + item.title, itemRoute(item.uid)), exercise(ctx, item, q)
-        ]))) : text('Nenhuma questão do acervo vence hoje.'),
+  const area = domain === 'ingles' ? 'Inglês' : domain === 'acervo' ? 'Demais áreas' : 'CPOR';
+  const inScope = key => domain === 'acervo'
+    ? key.startsWith('editorial/') && !/^editorial\/(ingles|cpor):/.test(key)
+    : key.startsWith('editorial/' + (domain === 'ingles' ? 'ingles:' : 'cpor:'));
+  const keys = new Set(Object.entries(ctx.state.attempts)
+    .filter(([key,info]) => inScope(key) && info.due && info.due <= ctx.today)
+    .map(([key]) => key));
+  async function reviewItems() {
+    const uids = [...new Set([...keys].map(key => key.split('/')[1]))];
+    return Promise.allSettled(uids.map(loadLearningMaterial));
+  }
+  return [ctx.title('Revisão espaçada', area),
+    keys.size ? loadView(ctx, reviewItems, items => {
+      const exercises = items.flatMap(result => {
+        if (result.status !== 'fulfilled') return [];
+        const item = result.value;
+        return exerciseBlocks(item).map(block => block.exercise).filter(q => keys.has(exerciseKey(item, q))).map(q => [
+          nav('Retomar · ' + item.title, itemRoute(item.uid)), renderExercise(ctx, asExercise(q), exerciseKey(item, q))
+        ]);
+      });
+      return [items.some(row => row.status === 'rejected') &&
+        text('Parte do acervo não está disponível nesta sessão. Seus registros continuam guardados.'),
+        exercises, !exercises.length && text('Nenhuma questão disponível para revisão nesta sessão.')];
+    }) : text('Nenhuma questão do acervo vence hoje.'),
     nav('Explorar', 'explorar')];
 }
 
@@ -547,7 +437,7 @@ export function editorialExam(ctx, step) {
       }
       if (current?.done && step === 'resultado') return [text('Compare os argumentos e cálculos. As respostas abertas pedem autocorreção.'),
         selected.map((q, i) => card(el('h2', {}, q.prompt), text(current.answers[i] || 'Em branco'),
-          el('details', {}, el('summary', {}, 'Ver resposta de referência'), text(q.modelAnswer)),
+          el('h3', {}, 'Resposta de referência'), text(q.modelAnswer),
           nav('Rever explicação', itemRoute(q.moduleUid)))), nav('Voltar ao simulado', 'simulado')];
       const position = Number(step);
       if (current && !current.done && Number.isInteger(position) && selected[position]) {

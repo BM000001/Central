@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "uid": "biblioteca:TESTE-IDIOMA",
+  "id": "TESTE-IDIOMA",
+  "title": "Cumprimentos para teste",
+  "category": "Aula externa de teste",
+  "model": "language",
+  "minutesEstimate": 12,
+  "sessions": 2,
+  "blocks": [
+    {"type":"richText","html":"<p>Compare cumprimentos e despedidas em inglês.</p>"},
+    {"type":"exercise","session":1,"exercise":{"id":"ID-Q1","type":"choice","prompt":"Qual é a tradução de hello?","options":["olá","adeus"],"answerIndex":0,"feedback":"Hello é um cumprimento."}},
+    {"type":"exercise","session":1,"exercise":{"id":"ID-Q2","type":"boolean","prompt":"Goodbye é uma despedida.","answer":true,"feedback":"Goodbye é usado ao se despedir."}},
+    {"type":"exercise","session":1,"exercise":{"id":"ID-Q3","type":"short","prompt":"Escreva olá em inglês.","answers":["hello","hi"],"feedback":"Hello e hi são cumprimentos."}},
+    {"type":"exercise","session":2,"exercise":{"id":"ID-Q4","type":"cloze","prompt":"Complete: ___, Ana! ___, Ana!","blanks":[{"label":"Cumprimento","answers":["hello","hi"]},{"label":"Despedida","answers":["goodbye","bye"]}],"feedback":"A primeira fala começa o encontro e a segunda o encerra."}},
+    {"type":"exercise","session":2,"exercise":{"id":"ID-Q5","type":"matching","prompt":"Associe o original à tradução.","pairs":[{"label":"Hello","answer":"Olá"},{"label":"Goodbye","answer":"Adeus"}],"feedback":"Os termos são usados em momentos diferentes do encontro."}}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "uid": "biblioteca:TESTE-MIDIA",
+  "id": "TESTE-MIDIA",
+  "title": "Análise de mídia para teste",
+  "category": "Vídeo externo de teste",
+  "model": "video",
+  "blocks": [
+    {"type":"richText","html":"<p>A publicação deste registro é exclusiva dos testes.</p>"},
+    {"type":"video","resource":{"id":"V-EXEMPLO","title":"Player de teste simulado","canonicalUrl":"https://www.youtube.com/watch?v=AAAAAAAAAAA","embed":{"provider":"youtube","videoId":"AAAAAAAAAAA","policy":"allowed"}}},
+    {"type":"exercise","exercise":{"id":"VI-Q1","type":"boolean","prompt":"Uma fonte deve ser identificada na descrição do vídeo.","answer":true,"feedback":"Identificar a fonte ajuda na verificação."}}
+  ]
+}

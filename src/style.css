@@ -23,7 +23,7 @@
 body{margin:0;background:var(--page);color:var(--ink);font:1rem/1.6 var(--body);padding:0 max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
 a{color:var(--accent);text-underline-offset:.2em;overflow-wrap:anywhere}
 a:hover{text-decoration-thickness:.14em}
-a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .top,footer{max-width:950px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0;border-bottom:1px solid var(--line)}
 .top{padding-top:max(18px,env(safe-area-inset-top))}
 .brand{font-weight:850;letter-spacing:.14em;text-decoration:none;color:var(--ink)}
@@ -73,10 +73,6 @@ label{display:grid;gap:4px;margin:9px 0;font-weight:650}
 input,select,textarea{min-width:0;width:100%;min-height:44px;padding:9px 10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--page);color:var(--ink);font:1rem var(--body)}
 textarea{min-height:120px;resize:vertical;line-height:1.5}
 form .primary{margin-top:6px}
-details{border-block-start:1px solid var(--line);padding:8px 0;margin:12px 0}
-summary{cursor:pointer;min-height:44px}
-summary::marker{content:'▸  ';color:var(--accent)}
-details[open]>summary::marker{content:'▾  '}
 .feedback{margin:8px 0;font-weight:700;color:var(--accent)}
 .answer-list{display:grid;gap:8px}
 .shelf,.calendar,.journal-list,.lesson-map,.topic-list{padding:0;list-style:none}
@@ -195,8 +191,6 @@ button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);col
 .ed-session-visual img{display:block;width:100%;max-height:19rem;object-fit:contain}
 .ed-session-visual figcaption{padding:.6rem;font-size:.8rem}
 .ed-session-row{border-width:1px 0 0;border-radius:0}
-.ed-day-planning{margin-top:1.8rem}
-.ed-session-options{margin:.65rem 0 0}
 .lesson-steps,.listening-tabs{display:flex;flex-wrap:wrap;gap:.7rem}
 .lesson-header,.lesson-objectives,.exercise-card,.audio-player{border-block-start:3px solid var(--accent)}
 :root[data-appearance] .audio-player{border-radius:0;background:var(--surface)}
@@ -225,14 +219,13 @@ button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);col
 .ed-day-hero .ed-session-content{min-width:0}
 .ed-day-intro{display:flex;justify-content:space-between;align-items:center;gap:1rem}
 .ed-day-intro .heading{flex:1}
-.ed-day-calendar-link{font-size:.92rem;min-height:44px;display:inline-flex;align-items:center}
 .ed-session-kicker,.ed-session-meta{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .8rem}
 .ed-session-meta p{margin:.35rem 0;color:var(--sub);font-size:.9rem}
 .ed-session-meta p+p{border-inline-start:1px solid var(--line);padding-inline-start:.8rem}
 .ed-category{font-size:.76rem;margin:0;font-weight:700;color:var(--sub);border-inline-start:3px solid var(--area,var(--accent));padding-inline-start:.55rem}
 .ed-session-description{font-size:1.06rem;max-width:55ch}
 .ed-session-topics{grid-column:1/-1}
-.ed-day-next,.ed-day-optional,.ed-day-planning{border-block-start:1px solid var(--line);padding-top:1rem;margin-top:1rem}
+.ed-day-next,.ed-day-optional,.ed-day-plan-links,.ed-day-recovery{border-block-start:1px solid var(--line);padding-top:1rem;margin-top:1rem}
 .ed-day-optional-list{margin:0;padding-left:1.3rem}
 .ed-day-optional-list a{display:inline-flex;min-height:44px;align-items:center}
 .reader-navigation{border-block:1px solid var(--line);padding-block:.65rem;margin-block:1rem}
@@ -267,7 +260,6 @@ button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);col
 .ed-day-intro .heading{border:0;margin:.35rem 0 1rem;padding-top:.3rem;max-width:70%}
 .ed-day-intro .heading h1{color:var(--header-ink);max-width:14ch;line-height:.98;font-size:clamp(2.17rem,7.4vw,4.3rem);letter-spacing:-.055em;margin:.18em 0 .4em}
 .ed-day-intro .heading h1::after{content:'';display:block;width:65%;height:.37em;border-top:4px solid var(--warm);border-radius:60% 25% 0 0;transform:rotate(-2deg);margin-top:.28em}
-.ed-day-intro>.ed-day-calendar-link{align-self:end}
 .ed-day-hero{padding:0;gap:0;background:var(--surface);border:1px solid var(--paper-rule);border-radius:18px;box-shadow:var(--card-shadow);overflow:hidden}
 .ed-day-hero .ed-session-content{padding:clamp(.88rem,3vw,1.7rem)}
 .ed-day-hero .ed-session-visual{width:100%;height:100%;min-height:14rem;display:flex;flex-direction:column;justify-content:center;align-self:stretch}
@@ -279,7 +271,6 @@ button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);col
 .ed-session-thumb{margin:0;overflow:hidden;border-radius:9px}
 .ed-session-thumb img{display:block;width:100%;height:100%;min-height:88px;object-fit:cover}
 .ed-session-row:has(.ed-session-thumb){display:grid;grid-template-columns:clamp(86px,24%,155px) 1fr;gap:.9rem;align-items:center}
-.ed-session-options summary{color:var(--sub);font-size:.86rem}
 .ed-nav-icon{display:block;position:relative;width:20px;height:20px;color:currentColor}
 .ed-nav-home{background:currentColor;clip-path:polygon(0% 43%,50% 0%,100% 43%,100% 100%,67% 100%,67% 64%,33% 64%,33% 100%,0% 100%)}
 .ed-nav-explore{border:2px solid currentColor;border-radius:50%}
@@ -294,7 +285,6 @@ button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);col
   :root[data-appearance] main{padding-top:0}
   .ed-day-intro{padding-top:.35rem}
   .ed-day-intro .heading{max-width:74%}
-  .ed-day-intro>.ed-day-calendar-link{display:none}
   .ed-day-hero{margin-top:0}
   .ed-day-hero .ed-session-visual{grid-row:1;min-height:0;height:auto}
   .ed-day-hero .ed-session-visual img{max-height:clamp(8rem,33vw,13rem)}
@@ -309,8 +299,6 @@ button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);col
   :root[data-appearance] .sections a[aria-current]::after{content:'';width:2.2rem;height:3px;border-radius:6px;background:currentColor;position:absolute;bottom:5px}
 }
 .ed-session-row:not(:has(.ed-session-thumb:not([hidden]))){display:block}
-.ed-day-hero>.ed-session-options{grid-column:1/-1;margin:.3rem clamp(.88rem,3vw,1.7rem) .35rem;padding:0}
-.ed-session-options summary{display:list-item;align-content:center}
 .ed-session-duration{font-size:.8rem;color:var(--sub);border-inline-start:1px solid var(--line);padding-inline-start:.55rem}
 .ed-day-hero .ed-category{color:var(--warm);border:0;padding:0;letter-spacing:.11em;text-transform:uppercase}
 @media(max-width:659px){
@@ -322,8 +310,33 @@ button[aria-pressed=true],.actions a[aria-current] {background:var(--accent);col
   .ed-day-hero .ed-session-description{margin:.3rem 0 .52rem}
 }
 
-.ed-session-options summary{list-style:none}
-.ed-session-options summary::-webkit-details-marker{display:none}
-.ed-session-options summary::marker{content:''}
-.ed-session-options summary::before{content:'';display:inline-block;width:.4em;height:.4em;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-inline:.2em .65em;margin-block-end:.13em}
-.ed-session-options[open] summary::before{transform:rotate(135deg)}
+.ed-session-option-actions{gap:.25rem .8rem;margin:.35rem 0 0}
+.ed-session-option-actions button{border:0;background:transparent;color:var(--sub);padding-inline:0;font-size:.86rem;text-decoration:underline;text-underline-offset:.2em}
+.ed-session-topics h3{margin:.3rem 0 0}
+.ed-session-topics ul{margin:.2rem 0 .5rem}
+.ed-session-topics a,.ed-return-plan{display:inline-flex;min-height:44px;align-items:center}
+.ed-return-actions,.ed-journal-prompts{border-block-start:1px solid var(--line);padding-block:1rem;margin-block:1rem}
+.ed-day-commitment{border-inline-start:3px solid var(--accent);padding-inline-start:.65rem}
+
+/* Shared learning flow */
+.lesson-flow>.reading,.lesson-copy,.lesson-figure,.lesson-list,.lesson-example,.lesson-references,.lesson-timeline,
+.lesson-quote,.lesson-index,.lesson-checklist,.lesson-offline {max-width:72ch;margin-inline:auto}
+.lesson-copy .reading{max-width:none;margin-block:1rem}
+.lesson-flow .reading h2,.lesson-flow .reading h3,.lesson-list h2{scroll-margin-block-start:1rem}
+.lesson-flow .reading :is(ol,ul){padding-inline-start:1.45rem}
+.lesson-flow :is(img,video){max-width:100%;height:auto}
+.lesson-figure{margin-block:1.4rem}
+.lesson-figure figcaption,.lesson-quote figcaption{font-size:.9rem;color:var(--sub)}
+.lesson-example,.lesson-quote{border-inline-start:3px solid var(--warm,var(--accent));padding-inline:1rem}
+.lesson-embed{margin-block:.75rem}
+.lesson-video{display:block;width:100%;aspect-ratio:16/9;border:0;background:var(--deep)}
+.lesson-index{padding:0;list-style:none;display:grid;gap:.25rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))}
+.lesson-index button{justify-content:start;width:100%;font-size:.92rem;background:transparent;border:0;border-bottom:1px solid var(--paper-rule,var(--line))}
+.lesson-checklist{border:0;padding:0;margin-block:1rem}
+.lesson-checklist label{display:flex;align-items:center;gap:.55rem;font-weight:500;min-height:44px}
+.lesson-checklist input[type=checkbox]{accent-color:var(--accent);width:1.35rem;min-height:1.35rem;flex:none}
+.lesson-offline,.lesson-resume{margin-block:1rem}
+.lesson-resume:not(:has(button:not([hidden]))){display:none}
+.lesson-flow .exercise-card{margin-block:1.3rem;padding:clamp(1rem,4vw,1.5rem);border-inline:0;border-radius:0;box-shadow:none}
+.lesson-flow :is(.exercise-card,.lesson-checklist) legend{font-weight:700}
+.lesson-flow .media-progress input{max-width:22rem}
